@@ -1,0 +1,7 @@
+This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved
+
+Powered by Stability AI
+
+This repository contains GGUF conversions derived from Stable Audio Open Small and two topology-compatible finetunes. KickBass is redistributed with direct permission from S3Sound. Jerry Grunge is published by thepatch. Full source repositories and pinned revisions are recorded in README.md.
+
+Modification notice: model tensors were renamed and serialized as GGUF for sa3.cpp. Selected tensors were converted to F16 or quantized to Q8_0, Q5_K_M, or Q4_K_M. The models were not retrained as part of this conversion.

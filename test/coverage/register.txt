@@ -1,0 +1,627 @@
+files.export | export everything | files | files
+export.personal | export my personal data | personal_export | personal_export
+files.access | what file access do you have | files | files
+files.browse | show my downloads | files | files
+files.list | list my DCIM folder | files | files
+files.stat | show properties for report.pdf | files | files
+files.search | find the PDF about taxes | files | files
+files.storage | how much space are my songs using | files | files
+files.archive | list the contents of an archive | files | files
+files.zip | zip my Code folder | files | files
+files.unzip | extract an archive into Documents | files | files
+files.copy | copy the latest two recordings to Downloads | files | files
+files.move | move the last three pictures to Documents | files | files
+files.rename | rename report.pdf to taxes | files | files
+files.mkdir | create a folder in Downloads | files | files
+files.trash | delete report.pdf | files | files
+files.restore | restore that file | media_studio | media_studio
+files.deleteForever | permanently delete a file in Haley's trash | files | files
+files.undo | undo that file move | files | files
+files.open | open report.pdf with another app | files | files
+files.share | share report.pdf | files | files
+doc.list | what files do I have | haley/files.listTree | haley/files.listTree
+doc.open | open the budget spreadsheet | haley/files.listSelectedFolder + haley/document.openFromFolder | haley/files.listSelectedFolder + haley/document.openFromFolder
+doc.choose_resume | open my résumé | documents | verified foreground handoff
+doc.find_current | find the word invoice in this document | document_find | document_find
+doc.pdf_page | go to page 5 | pdf_page | pdf_page
+doc.read | read this document | read_aloud | read_aloud
+sheet.set_cell | set cell B7 to 125 | office-cell-dispatch | office-cell-dispatch
+sheet.new | make a new spreadsheet called groceries | haley/files.listTree | haley/files.listTree
+doc.write | write a short document about caring for a houseplant | haley/document.reset + haley/files.currentTree | haley/document.reset + haley/files.currentTree
+file.new_text | create a file called groceries that says milk and eggs | files | files
+doc.edit_text | replace Monday with Tuesday in this document | haley/document.reset | haley/document.reset
+slides.edit | add a slide titled Summary | owner_actions | owner_actions
+doc.save_copy | save a copy | document_copy | document_copy
+doc.translate_pdf | translate this document to French | document_translation | document_translation
+doc.chart_from_photo | make a chart from this receipt | receipt-chart-review | receipt-chart-review
+doc.email_draft | email this chart to sam@example.com | reviewed-chart-email-picker | reviewed-chart-email-picker
+doc.capture | scan this page | live_camera | live_camera
+doc.photo_chart_draft | take a photo of this table, chart it and email it to sam@example.com | document-camera-refusal | document-camera-foreground-review
+doc.folder_ops | rename the budget file to budget 2026 | folder-rename-review | folder-rename-review
+doc.batch_files | rename all the photos in holiday to beach day | folder-rename-review | folder-rename-review
+media.picture | make a picture of a green rabbit | com.local.haley/generated_images.available | com.local.haley/generated_images.available
+media.picture_adjust | rotate the picture to the left | picture_edit | picture_edit
+media.picture_board | messy table | picture_board | picture_board
+media.all_cards | close all cards | picture_board | picture_board
+media.sound | make the sound of rain | com.local.haley/generated_audio.available | com.local.haley/generated_audio.available
+media.list | show my pictures | learned_meaning | learned_meaning
+media.viewer | zoom in | mounted-viewer-zoom | mounted-viewer-zoom
+media.describe | what is in this picture | shared-picture-description | shared-picture-description
+memory.save | remember that my locker code is on the fridge | spoken: My memory file was damaged, so I am not using | spoken: My memory file was damaged, so I am not using
+memory.learned | what have you learned | learning_index | learning_index
+personality.evolve | self evolve | foreground-personality-review | foreground-personality-review
+personality.undo | undo last evolve | spoken: There is nothing to undo. | spoken: Personality versions are in Haley's personality settings.
+personality.versions | roll back two evolves | spoken: There are no older versions yet. | spoken: Personality versions are in Haley's personality settings.
+look.match | match my phone's theme | haley/phone_theme.read | haley/phone_theme.read
+look.learn | learn my home screen | spoken: I will go to your home screen, take one picture | spoken: Haley reads the phone palette and reviews any home-screen sample
+speech.details | give me the details | companion | spoken: I do not have a recent reply with more details
+speech.short | turn on short answers | own_settings | own_settings
+speech.variety | (automatic; Settings, Say things in varied ways) | speech-variety-hook | speech-variety-hook
+backup.make | back up my haley | app control | spoken: The backup passphrase is typed on Haley’s screen, never spoken.
+backup.move | bring my haley over | app control | spoken: Copying data from the old Haley needs a file and
+backup.restore | restore my backup | app control | spoken: The backup passphrase is typed on Haley’s screen, never spoken.
+memory.day_history | what did we talk about yesterday | memory_day_recall | memory_day_recall
+memory.recall | what do you remember about my locker | spoken: Your locker is the blue sample box. | spoken: Your locker is the blue sample box.
+memory.forget | forget my locker code | spoken: My memory file was damaged, so I am not using | spoken: My memory file was damaged, so I am not using
+memory.starter_files | show my starter files | starter-files-page | starter-files-page
+workflow.run | run my morning workflow | modes | modes
+workflow.list | what workflows do I have | private saved workflow shelf | private saved workflow shelf
+studio.open | open the pipeline studio | studio_canvas_edit | studio_canvas_edit
+workflow.build | connect step 1 to step 3 | studio_canvas_edit | studio_canvas_edit
+studio.run | run the workflow with a red fox | studio_canvas_edit | studio_canvas_edit
+studio.queue | queue the workflow with a blue whale | studio_canvas_edit | studio_canvas_edit
+studio.results | show the last result | studio_canvas_edit | studio_canvas_edit
+studio.templates | list the templates | studio_canvas_edit | studio_canvas_edit
+studio.manage | save the workflow as posters | studio_canvas_edit | studio_canvas_edit
+studio.bypass | bypass step 2 | headless-studio-draft | headless-studio-draft
+studio.reuse | redo every step | studio_canvas_edit | studio_canvas_edit
+workflow.teach | learn this routine | spoken: Haley learns a routine by watching her screen with Screen | spoken: Haley learns a routine by watching her screen with Screen
+phone.shortcut | start the gym shortcut | spoken: My shell isn't connected, so I can't see your home-screen | spoken: My shell isn't connected, so I can't see your home-screen
+phone.name_choice | neither of them | spoken: Okay, I left it. | spoken: Okay, I left it.
+phone.shell | pairing code 123456 | spoken: Pairing did not go through. Keep the pairing screen open | spoken: Pairing did not go through. Keep the pairing screen open
+queue.row | cancel step 2 | spoken: Queue steps are changed in the queue: tap View queue. | spoken: Queue steps are changed in the queue: tap View queue.
+queue.dismiss | dismiss the queue | spoken: There is no queue on the screen. | spoken: Queue steps are changed in the queue: tap View queue.
+code.scratchpad | open the scratchpad | haley/code_scratchpad.available | scratchpad-handoff
+studio.node.trigger.manual | add a start step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.voice | add a voice phrase step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.schedule | add a at a time step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.unlock | add a when unlocked step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.notification | add a when notified step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.nfc | add a when nfc tag step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.wake | add a when woken step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.charging | add a when charging step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.pocket | add a when in a pocket step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.dark | add a when dark step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.sensor | add a when a sensor reads step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.walking | add a when walking step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.place | add a when at a place step | studio_canvas_edit | studio_canvas_edit
+studio.node.trigger.bluetooth | add a when bluetooth connects step | studio_canvas_edit | studio_canvas_edit
+studio.triggers | run my morning workflow at 8 every day | studio_canvas_edit | studio_canvas_edit
+studio.node.in.text | add a text step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.number | add a number step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.list | add a list step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.clipboard | add a clipboard step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.document | add a document step | headless-studio-draft | headless-studio-draft
+studio.node.in.pictures | add a recent pictures step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.camera | add a camera photo step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.gallery | add a pick pictures step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.mic | add a listen step | studio_canvas_edit | studio_canvas_edit
+studio.node.in.file | add a pick a file step | headless-studio-draft | headless-studio-draft
+studio.node.in.scan | add a scan a page step | headless-studio-draft | headless-studio-draft
+studio.node.text.join | add a join step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.split | add a split step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.template | add a template step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.replace | add a replace step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.regex | add a pattern step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.wait | add a wait step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.if | add a if contains step | studio_canvas_edit | studio_canvas_edit
+studio.node.logic.compare | add a compare step | studio_canvas_edit | studio_canvas_edit
+studio.node.logic.switch | add a switch step | studio_canvas_edit | studio_canvas_edit
+studio.node.logic.math | add a math step | studio_canvas_edit | studio_canvas_edit
+studio.node.logic.repeat | add a repeat step | studio_canvas_edit | studio_canvas_edit
+studio.node.logic.pick | add a pick item step | studio_canvas_edit | studio_canvas_edit
+studio.node.ai.chat | add a ask haley step | studio_canvas_edit | studio_canvas_edit
+studio.node.ai.translate | add a translate step | studio_canvas_edit | studio_canvas_edit
+studio.node.ai.describe | add a describe picture step | headless-studio-draft | headless-studio-draft
+studio.node.ai.ocr | add a read text in picture step | studio_canvas_edit | studio_canvas_edit
+studio.node.ai.image | add a make picture step | headless-studio-draft | headless-studio-draft
+studio.node.ai.audio | add a make sound step | headless-studio-draft | headless-studio-draft
+studio.node.pic.caption | add a caption step | studio_canvas_edit | studio_canvas_edit
+studio.node.out.play | add a play sound step | headless-studio-draft | headless-studio-draft
+studio.node.out.speak | add a speak step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.notes | add a search notes step | headless-studio-draft | headless-studio-draft
+studio.node.util.reroute | add a reroute step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.script | add a script step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.jarvis | add a ask jarvis to do step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.battery_saver_on | add a turn on battery saver step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.wifi_on | add a turn on wi-fi step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.wifi_off | add a turn off wi-fi step | studio_canvas_edit | studio_canvas_edit
+studio.node.ai.plan | add a plan steps step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.memory | add a recall memory step | studio_canvas_edit | studio_canvas_edit
+studio.node.tool.app | add a open app step | studio_canvas_edit | studio_canvas_edit
+studio.node.out.show | add a show result step | studio_canvas_edit | studio_canvas_edit
+studio.node.out.view | add a open pictures step | studio_canvas_edit | studio_canvas_edit
+studio.node.out.save | add a save pictures step | studio_canvas_edit | studio_canvas_edit
+studio.node.out.file | add a save to folder step | headless-studio-draft | headless-studio-draft
+studio.node.out.copy | add a copy step | studio_canvas_edit | studio_canvas_edit
+studio.node.out.note | add a save note step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.trim | add a trim step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.lines | add a normalize line endings step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.upper | add a uppercase step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.lower | add a lowercase step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.number | add a number lines step | studio_canvas_edit | studio_canvas_edit
+studio.node.text.count | add a character count step | studio_canvas_edit | studio_canvas_edit
+studio.node.pic.rotate | add a rotate step | headless-studio-draft | headless-studio-draft
+studio.node.pic.flip | add a mirror step | studio_canvas_edit | studio_canvas_edit
+studio.node.pic.resize | add a resize step | studio_canvas_edit | studio_canvas_edit
+studio.node.pic.filter | add a filter step | studio_canvas_edit | studio_canvas_edit
+studio.img2img | redraw this picture as a watercolor | picture_edit | picture_edit
+talk.chat | tell me about black holes | offline-chat | offline-chat
+talk.stop | stop | com.privateagent/accessibility.isMacroRecording | com.privateagent/accessibility.isMacroRecording
+talk.multi | do several things in one go | multitask_help | multitask_help
+talk.translate | how do you say good morning in Spanish | translation | translation
+voice.wake_setup | change the wake word | wake | verified foreground handoff
+talk.voice | change your voice | owner_actions | owner_actions
+plan.todo | add buy milk to my to-do list | spoken: I have added "buy milk" to your to-do agenda. Anything | spoken: I have added "buy milk" to your to-do agenda. Anything
+plan.notes | take a note | spoken: What should the note say? | spoken: What should the note say?
+phone.modes | start cinema mode | modes | modes
+plan.place_reminder | remind me when I get home to take out the trash | standard_commands | standard_commands
+plan.reminder | remind me to call Mom at 5 pm | standard_commands | standard_commands
+plan.calendar | what is on my calendar tomorrow | haley/calendar.granted | haley/calendar.granted
+plan.alarm | set an alarm for 7 AM | standard_commands | standard_commands
+plan.braindump | brain dump | multitask_help | multitask_help
+plan.finance | I spent 12 dollars on lunch | spoken: That needs the internet, and my online features are off. | spoken: I need the internet for that, and online features are
+phone.open_app | open the camera | haley/voice_apps.open | haley/voice_apps.open
+phone.do_on_screen | tap Send | spoken: I encountered an obstruction with that task on the screen. | planner: Do something in another app
+sensor.spirit_level | turn on the level | spiritLevel | verified foreground handoff
+sensor.compass_display | open compass | compass | verified foreground handoff
+phone.sensors | which way is north | phone-reading | phone-reading
+phone.sonar | how far away is the wall | phone-reading | phone-reading
+phone.parking | I parked here | standard_commands | standard_commands
+phone.sensor_inventory | what sensors does my phone have | sensor_record | sensor_record
+phone.sensor_record | show my light levels today | sensor_record | sensor_record
+phone.status | how much battery do I have | spoken: I could not read that from this device just now. | spoken: I could not read that from this device just now.
+phone.torch | turn on the flashlight | standard_commands | standard_commands
+phone.settings | turn the volume down | standard_commands | standard_commands
+phone.night_light | turn on night light | standard_commands | standard_commands
+phone.messages | read my new messages | haley/headless_inbox.recentMessages + haley/headless_inbox.unlocked | haley/headless_inbox.recentMessages + haley/headless_inbox.unlocked
+phone.otp_type | type the verification code | otp_type | spoken: Use the code in the app or site that asked
+phone.email | check my email | haley/headless_inbox.recent + haley/headless_inbox.unlocked | haley/headless_inbox.recent + haley/headless_inbox.unlocked
+online.place_hours | is my nearest Walmart open | spoken: I need the internet for that, and online features are | spoken: I need the internet for that, and online features are
+phone.bubble | show the floating bubble | haley/bubble.isOn + haley/bubble.allowed | haley/bubble.isOn + haley/bubble.allowed
+phone.gestures | turn on air gestures | haley/air_gestures.isOn + haley/air_gestures.start | haley/air_gestures.isOn + haley/air_gestures.start
+phone.security | activate sentry mode | modes | modes
+near.devices | what devices are connected | nearby | nearby
+near.cast | cast this photo to the TV | nearby | nearby
+phone.solver | solve this math problem | live_camera | live_camera
+phone.learned_meaning | open my photos | learned_meaning | learned_meaning
+phone.advanced | turn on the hotspot | standard_commands | standard_commands
+online.turn_on | go online for that | online-consent | online-consent
+models.selection | show me the model selection | app control | spoken: Opening that now.
+online.conversation | answer with the online model for conversation | configured-online-chat | configured-online-chat
+online.tools | plan the steps with the online model | configured-tool-planner-fallback | configured-tool-planner-fallback
+online.provider_keys | open settings and connect a provider | provider-settings-handoff | provider-settings-handoff
+online.search | what is the weather tomorrow | lookup-online-review | lookup-online-review
+online.home | turn off the living room lights | smart_home | smart_home
+online.radar | what planes are overhead | radar-online-review | radar-online-review
+online.models | download the chat model | model-vault-review | model-vault-foreground-handoff
+models.import | find model files on my phone | companion | spoken: Opening that now.
+models.status | are my models ready | model-vault-files | model-vault-files
+online.context | share our conversation with the online model | online_context | online_context
+online.telegram | pair Telegram | telegram-setup-handoff | telegram-setup-handoff
+media.picture_edit | change this picture so the sky is purple | picture_edit | picture_edit
+pic.crop_rotate | crop the photo to the left half | picture_edit | picture_edit
+pic.qr_scan | read the QR code in this picture | code_reader | code_reader
+pic.qr_make | make a QR code for my wifi name | code_reader | code_reader
+media.music | make thirty seconds of calm piano music | com.local.haley/generated_audio.songAvailable | com.local.haley/generated_audio.songAvailable
+media.ask_picture | read the text in this photo | picture_question | picture_question
+media.read_aloud | read the screen to me | read_aloud | read_aloud
+media.read_book | read the book Dune | native-book-reader | native-book-reader
+media.screen_look | what is on my screen | com.privateagent/accessibility.screenHelp | com.privateagent/accessibility.screenHelp
+code.write | write a Python script that renames files | offline-code-text | offline-code-text
+code.voice_edit | go to line twelve | spoken: Code editing is on Haley's Code screen. | spoken: Code editing is on Haley's Code screen.
+code.web_project | make me a recipe site with a dark theme | coding | coding
+code.web_edit | make the heading blue | web-edit-review | web-edit-review
+code.web_preview | show the live preview | coding | coding
+code.web_history | undo that change | web-edit-undo | web-edit-undo
+code.explain_fix | explain this code | coding | coding
+code.run | run this code | code_run | code_run
+code.save | save this code as a file | coding | coding
+phone.home_close | go home | standard_commands | standard_commands
+phone.scroll | scroll down | screen_move | screen_move
+phone.navigate | go back | undo | undo
+phone.pick_item | pick the second result | spoken: I encountered an obstruction with that task on the screen. | planner: Choose the right item or line
+phone.type_field | type hello world in the search box | focused-typing-refuses-named-target | focused-typing-refuses-named-target
+phone.dictate | start dictating | dictation | dictation
+phone.permission | allow the camera permission | permissions-page | permissions-page
+voice.panel_input | let me type | typing-box | typing-box
+voice.interrupt | let me interrupt you | own_settings | own_settings
+voice.stop_listening | stop listening | conversation-ended | conversation-ended
+voice.false_wake | false wake | false-wake-closed-silently | false-wake-closed-silently
+voice.start_listening | start listening | wake-phrase-on | wake-phrase-on
+voice.undo | undo | undo | undo
+voice.readiness | open voice check | app control | spoken: The voice check uses the microphone and results on Haley’s
+app.open_page | open wake phrase settings | app control | spoken: The wake card has its own microphone. Wake phrase setup
+app.model | switch to the other model | app control | haley/app_control.models
+app.model_status | what model are you using | haley/app_control.models | haley/app_control.models
+app.own_setting | set the automatic listening time to 3 seconds | own_settings | own_settings
+app.mic | pause the microphone | haley/app_control.mic | haley/app_control.mic
+app.memory_edit | update my memory so my locker code is 22 | spoken: I encountered an obstruction with that task on the screen. | planner: Change a remembered fact
+file.find | find the file about taxes | files | files
+knowledge.search | search my notes for the boiler code | spoken: I found no matching notes. | spoken: I found no matching notes.
+file.shared | what did I share with you | haley/files.inbox/list | haley/files.inbox/list
+file.folders | make a new folder called taxes | files | files
+file.delete | delete the old draft file | folder-delete-review | folder-delete-review
+file.space | what is taking up space | files | files
+online.browse | go to the website wikipedia dot org | standard_commands | standard_commands
+online.read_page | read this web page to me | local-screen-reader | local-screen-reader
+online.form | fill in the form with my name and email | form_fill | form_fill
+online.download | download this file | web_download | web_download
+phone.call | call Mom | flutter_contacts.permissions.check | flutter_contacts.permissions.check
+phone.contacts | what is Sam's phone number | companion | companion
+phone.call_answer | answer the call | standard_commands | standard_commands
+phone.dnd | silence my phone | standard_commands | standard_commands
+phone.media_control | play some music | media_control | media_control
+phone.media_modes | repeat this song | media_control | media_control
+phone.media_sleep_timer | set a sleep timer for 30 minutes | media_control | media_control
+phone.media_in_app | open Audible and play my book | media_control | media_control
+plan.timer | stop the timer | standard_commands | standard_commands
+phone.maps | navigate to the airport | standard_commands | standard_commands
+phone.digest | what did I miss | notification_digest | notification_digest
+phone.notifications | read my notifications | notification_digest | notification_digest
+phone.chat_apps | read my whatsapp messages | haley/headless_inbox.unlocked | haley/headless_inbox.unlocked
+phone.send_files | send this photo to Sam on Messenger | message_files | spoken: I don't see Messenger on this phone. Nothing was sent.
+online.connectors | connect Haley to Todoist | connector-switch-review | connector-switch-review
+phone.connections | what are you connected to | haley/queue_locks.acquire | haley/queue_locks.acquire
+online.mail_account | check my gmail | gmail-inbox-private | gmail-inbox-private
+online.drive | find the budget in my drive | drive-switch-review | drive-switch-review
+online.youtube_account | my youtube playlists | youtube-switch-review | youtube-switch-review
+online.accounts | connect my google account | spoken: Connected accounts are off. Turn on Online accounts in Connected | spoken: Connected accounts are off. Turn on "Online accounts" in Connected
+media.phone_photos | show my newest photos | photo_search | photo_search
+media.delete_photos | delete these photos | photo_trash | spoken: None of your phone photos is open. Say show my
+media.photo_search | find the photo of the red car | photo_search | photo_search
+screen.circle | circle to search | circle | circle
+camera.live_look | open my camera and tell me what this is | live_camera | live_camera
+camera.live_translate | open my camera and translate this | live_camera | live_camera
+camera.live_flash | turn on the flash for the camera | live_camera | live_camera
+camera.live_capture | open my camera and take a picture | live_camera | live_camera
+file.output_history | show my output history | com.local.haley/generated_images.list + com.local.haley/generated_audio.list | com.local.haley/generated_images.list + com.local.haley/generated_audio.list
+file.library_delete | delete that picture | library | library
+file.library | how much space is Haley using | library | library
+phone.camera_shot | take a photo | live_camera | live_camera
+phone.screenshot | take a screenshot | screenshot | screenshot
+phone.lock | lock the screen | standard_commands | standard_commands
+phone.clipboard | copy that | companion | companion
+workflow.triggers | when I get home turn on wifi | studio_trigger_request | studio_trigger_request
+talk.repeat | repeat that | standard_commands | standard_commands
+talk.help | what can you do | standard_commands | standard_commands
+plan.math | what is 15 percent of 80 | standard_commands | standard_commands
+plan.world_clock | what time is it in Beijing | spoken: I need the internet for that, and online features are | spoken: I need the internet for that, and online features are
+app.theme | turn off dark theme | standard_commands | standard_commands
+talk.dictionary | define serendipity | dictionary | dictionary
+media.phone_sound | set my ringtone to Rain | owner_actions | owner_actions
+studio.record | start recording | media_studio | spoken: Recording happens on Haley's screen. Opening it now.
+studio.notes | transcribe my last recording | recording_notes | recording_notes
+studio.stop_recording | stop recording | media_studio | com.privateagent/accessibility.isMacroRecording + haley/studio_bridge.ask
+studio.list | show my recordings | learned_meaning | learned_meaning
+studio.delete | delete that last recording | com.local.haley/generated_images.list + com.local.haley/generated_audio.list | com.local.haley/generated_images.list + com.local.haley/generated_audio.list
+studio.load | find and load This Must Be Love by Phil Collins into our audio studio | media_studio | media_studio
+studio.play | play the last recording | com.local.haley/generated_images.list + com.local.haley/generated_audio.list | com.local.haley/generated_images.list + com.local.haley/generated_audio.list
+studio.video | play the video of the beach | media_studio | media_studio
+studio.trim | trim it to the first 30 seconds | media_studio | media_studio
+studio.cut | cut out 1:00 to 1:20 | media_studio | media_studio
+studio.fade | fade out over 5 seconds | media_studio | media_studio
+studio.normalize | normalize it | media_studio | media_studio
+studio.edit_last | edit the latest generated audio | media_studio | media_studio
+studio.gain | set gain to 3 decibels | media_studio | media_studio
+studio.loop | loop from 1.5 seconds to 4 seconds | media_studio | media_studio
+studio.undo_redo | undo the last edit | headless-studio-draft | headless-studio-draft
+studio.cancel_edit | cancel audio edit | media_studio | media_studio
+studio.convert | convert it to mp3 | media_studio | media_studio
+studio.join | join the last two recordings | media_studio | media_studio
+studio.extract_audio | extract the audio from this video | media_studio | media_studio
+studio.speed | speed it up | media_studio | media_studio
+studio.rename | rename it to Morning idea | output_history | output_history
+phone.install_app | install this apk | app_install | app_install
+phone.redmagic | turn the fan on | redmagic | redmagic
+pc.file_drop | send a file from my computer | file_drop | file_drop
+pc.link | sync with my PC | pc_link | pc_link
+! 2026-12-13 answerer: calendar permissions has no observed skill
+! 2026-12-13 answerer: given has no observed skill
+! 2026-12-13 answerer: local_clock has no observed skill
+! 2026-12-13 answerer: media_play_any has no observed skill
+! 2026-12-13 answerer: message_missing has no observed skill
+! 2026-12-13 answerer: shared_files has no observed skill
+! 2026-12-13 answerer: undo_nothing has no observed skill
+! 2026-12-13 answerer: who_made_me has no observed skill
+! 2026-12-13 app.memory_edit: different routes
+! 2026-12-13 app.model: different routes
+! 2026-12-13 app.open_page: different routes
+! 2026-12-13 app.open_page: wake handed off to app
+! 2026-12-13 backup.make: different routes
+! 2026-12-13 backup.make: wake handed off to app
+! 2026-12-13 backup.move: different routes
+! 2026-12-13 backup.move: wake handed off to app
+! 2026-12-13 backup.restore: different routes
+! 2026-12-13 backup.restore: wake handed off to app
+! 2026-12-13 code.scratchpad: different routes
+! 2026-12-13 code.scratchpad: wake handed off to app
+! 2026-12-13 doc.photo_chart_draft card: switch offer unverified for Camera
+! 2026-12-13 doc.photo_chart_draft screen: switch offer unverified for Camera
+! 2026-12-13 doc.photo_chart_draft: different routes
+! 2026-12-13 file.find card: switch offer unverified for approved folder
+! 2026-12-13 file.find screen: switch offer unverified for approved folder
+! 2026-12-13 file.folders card: switch offer unverified for approved folder
+! 2026-12-13 file.folders screen: switch offer unverified for approved folder
+! 2026-12-13 file.new_text card: switch offer unverified for approved folder
+! 2026-12-13 file.new_text screen: switch offer unverified for approved folder
+! 2026-12-15 look.learn: different routes
+! 2026-12-15 look.learn: wake handed off to app
+! 2026-12-13 media.ask_picture card: switch offer unverified for A picture in front and the vision model
+! 2026-12-13 media.ask_picture screen: switch offer unverified for A picture in front and the vision model
+! 2026-12-13 media.delete_photos card: switch offer unverified for Photos permission, unlocked, Android 11 or newer
+! 2026-12-13 media.delete_photos screen: switch offer unverified for Photos permission, unlocked, Android 11 or newer
+! 2026-12-13 media.delete_photos: different routes
+! 2026-12-13 media.music card: switch offer unverified for The ACE-Step song models (about 7 GB with the large planner, 4.5 GB with the medium one), under Songs in the Model Vault
+! 2026-12-13 media.music screen: switch offer unverified for The ACE-Step song models (about 7 GB with the large planner, 4.5 GB with the medium one), under Songs in the Model Vault
+! 2026-12-13 media.phone_photos card: switch offer unverified for Photos permission, unlocked; the FLUX picture model for changes to what is in a photo
+! 2026-12-13 media.phone_photos screen: switch offer unverified for Photos permission, unlocked; the FLUX picture model for changes to what is in a photo
+! 2026-12-13 media.phone_sound card: switch offer unverified for Owner switch "Ringtone and alarm sounds" and Modify system settings
+! 2026-12-13 media.phone_sound screen: switch offer unverified for Owner switch "Ringtone and alarm sounds" and Modify system settings
+! 2026-12-13 media.read_book card: switch offer unverified for Haley offline voice; a folder in Documents for books by name
+! 2026-12-13 media.read_book screen: switch offer unverified for Haley offline voice; a folder in Documents for books by name
+! 2026-12-13 memory.starter_files: wake handed off to app
+! 2026-12-13 models.import card: switch offer unverified for All files access (or pick the file)
+! 2026-12-13 models.import screen: switch offer unverified for All files access (or pick the file)
+! 2026-12-13 models.import: different routes
+! 2026-12-13 models.import: wake handed off to app
+! 2026-12-13 models.selection: different routes
+! 2026-12-13 models.selection: wake handed off to app
+! 2026-12-13 near.cast card: switch offer unverified for Devices on my home network switch; file access for files
+! 2026-12-13 near.cast screen: switch offer unverified for Devices on my home network switch; file access for files
+! 2026-12-13 online.accounts: different routes
+! 2026-12-13 online.models: wake handed off to app
+! 2026-12-13 online.provider_keys: wake handed off to app
+! 2026-12-13 online.telegram: wake handed off to app
+! 2026-12-13 personality.evolve: wake handed off to app
+! 2026-12-13 personality.undo: different routes
+! 2026-12-13 personality.versions: different routes
+! 2026-12-13 phone.bubble screen: switch offer unverified for Display over other apps
+! 2026-12-13 phone.call card: switch offer unverified for Contacts; Place calls directly switch and phone permission for direct calls
+! 2026-12-13 phone.call screen: switch offer unverified for Contacts; Place calls directly switch and phone permission for direct calls
+! 2026-12-13 phone.call_answer card: switch offer unverified for Answer phone calls (Android asks the first time); Notification access for who is calling
+! 2026-12-13 phone.call_answer screen: switch offer unverified for Answer phone calls (Android asks the first time); Notification access for who is calling
+! 2026-12-13 phone.chat_apps card: switch offer unverified for Notification access, Chat apps switch and that app's own Read and Reply (Connected accounts), unlocked; for new messages also Send new messages by screen and screen control
+! 2026-12-13 phone.chat_apps screen: switch offer unverified for Notification access, Chat apps switch and that app's own Read and Reply (Connected accounts), unlocked; for new messages also Send new messages by screen and screen control
+! 2026-12-13 phone.clipboard card: switch offer unverified for Haley Screen Control for pasting into other apps
+! 2026-12-13 phone.clipboard screen: switch offer unverified for Haley Screen Control for pasting into other apps
+! 2026-12-13 phone.connections card: switch offer unverified for Nothing to look; each connection has its own switch
+! 2026-12-13 phone.connections screen: switch offer unverified for Nothing to look; each connection has its own switch
+! 2026-12-13 phone.dictate card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.dictate screen: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.dnd card: switch offer unverified for Do Not Disturb access (Android special access; Haley opens the page)
+! 2026-12-13 phone.dnd screen: switch offer unverified for Do Not Disturb access (Android special access; Haley opens the page)
+! 2026-12-13 phone.do_on_screen card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.do_on_screen screen: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.do_on_screen: different routes
+! 2026-12-13 phone.email screen: switch offer unverified for Haley message reader
+! 2026-12-13 phone.lock card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.lock screen: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.media_control card: switch offer unverified for Notification access (Haley message reader); without it play, pause, next and previous go as Android media keys and Haley says only whether sound is playing
+! 2026-12-13 phone.media_control screen: switch offer unverified for Notification access (Haley message reader); without it play, pause, next and previous go as Android media keys and Haley says only whether sound is playing
+! 2026-12-13 phone.media_in_app card: switch offer unverified for Notification access (Haley message reader); screen control for the on-screen fallback
+! 2026-12-13 phone.media_in_app screen: switch offer unverified for Notification access (Haley message reader); screen control for the on-screen fallback
+! 2026-12-13 phone.messages screen: switch offer unverified for SMS, Contacts, Haley message reader
+! 2026-12-13 phone.navigate card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.navigate screen: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.open_app card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.open_app screen: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.otp_type card: switch offer unverified for 2FA auto-type switch, Haley message reader, Haley Screen Control (accessibility)
+! 2026-12-13 phone.otp_type screen: switch offer unverified for 2FA auto-type switch, Haley message reader, Haley Screen Control (accessibility)
+! 2026-12-13 phone.otp_type: different routes
+! 2026-12-13 phone.parking card: switch offer unverified for Location permission
+! 2026-12-13 phone.parking screen: switch offer unverified for Location permission
+! 2026-12-13 phone.permission: wake handed off to app
+! 2026-12-13 phone.pick_item card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.pick_item screen: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.pick_item: different routes
+! 2026-12-13 phone.send_files card: switch offer unverified for That app's Reply switch (Connected accounts); photo or file access
+! 2026-12-13 phone.send_files screen: switch offer unverified for That app's Reply switch (Connected accounts); photo or file access
+! 2026-12-13 phone.send_files: different routes
+! 2026-12-13 phone.sensor_record card: switch offer unverified for Sensor record switches on the Sensors page (light and air, battery, steps with Physical activity, place and speed with precise Location); alerts need notifications
+! 2026-12-13 phone.sensor_record screen: switch offer unverified for Sensor record switches on the Sensors page (light and air, battery, steps with Physical activity, place and speed with precise Location); alerts need notifications
+! 2026-12-13 phone.settings card: switch offer unverified for Modify system settings
+! 2026-12-13 phone.settings screen: switch offer unverified for Modify system settings
+! 2026-12-13 phone.solver card: switch offer unverified for Camera
+! 2026-12-13 phone.solver screen: switch offer unverified for Camera
+! 2026-12-13 phone.sonar card: switch offer unverified for Microphone permission and the media volume up
+! 2026-12-13 phone.sonar screen: switch offer unverified for Microphone permission and the media volume up
+! 2026-12-13 phone.torch card: switch offer unverified for Camera
+! 2026-12-13 phone.torch screen: switch offer unverified for Camera
+! 2026-12-13 phone.type_field card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 phone.type_field screen: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 plan.finance: different routes
+! 2026-12-13 queue.dismiss: different routes
+! 2026-12-13 setting: Backup and restore/Backup and restore has no verified example
+! 2026-12-13 setting: Connected accounts/Connect another service has no verified example
+! 2026-12-13 setting: Connected accounts/Default services has no verified example
+! 2026-12-13 setting: Connected accounts/Home Assistant has no verified example
+! 2026-12-13 setting: Connected accounts/Let online models work on my Google content has no verified example
+! 2026-12-13 setting: Connected accounts/Online AI providers has no verified example
+! 2026-12-13 setting: Connected accounts/Online voices has no verified example
+! 2026-12-13 setting: Connected accounts/Telegram has no verified example
+! 2026-12-13 setting: Guided setup/Guided setup has no verified example
+! 2026-12-13 setting: Knowledge search/Knowledge search has no verified example
+! 2026-12-13 setting: Memory, privacy and backup/Ask before sensitive actions has no verified example
+! 2026-12-13 setting: Memory, privacy and backup/Clear everything she remembers has no verified example
+! 2026-12-13 setting: Memory, privacy and backup/Memory, privacy and backup has no verified example
+! 2026-12-13 setting: Memory, privacy and backup/Privacy mode has no verified example
+! 2026-12-13 setting: Memory/Learn my choices has no verified example
+! 2026-12-13 setting: Memory/What she remembers has no verified example
+! 2026-12-13 setting: Model Vault/Wi-Fi only has no verified example
+! 2026-12-13 setting: Model selection/Compare hearing models has no verified example
+! 2026-12-13 setting: Model selection/Model selection has no verified example
+! 2026-12-13 setting: Model selection/Pick every job again has no verified example
+! 2026-12-14 setting: Model selection/Speed of the offline model has no verified example
+! 2026-12-14 setting: Model selection/Thinking on the processor only has no verified example
+! 2026-12-13 setting: Permissions and switches/2FA auto-type has no verified example
+! 2026-12-13 setting: Permissions and switches/Accessibility Service has no verified example
+! 2026-12-13 setting: Permissions and switches/All Files Access has no verified example
+! 2026-12-13 setting: Permissions and switches/Buy by saying it twice has no verified example
+! 2026-12-13 setting: Permissions and switches/Calendar has no verified example
+! 2026-12-13 setting: Permissions and switches/Change System Settings has no verified example
+! 2026-12-13 setting: Permissions and switches/Check it's me has no verified example
+! 2026-12-13 setting: Permissions and switches/Contacts Access has no verified example
+! 2026-12-13 setting: Permissions and switches/Default Assistant has no verified example
+! 2026-12-13 setting: Permissions and switches/Devices on my home network has no verified example
+! 2026-12-13 setting: Permissions and switches/Direct setting routes has no verified example
+! 2026-12-13 setting: Permissions and switches/Display Over Other Apps has no verified example
+! 2026-12-13 setting: Permissions and switches/Do Not Disturb Access has no verified example
+! 2026-12-13 setting: Permissions and switches/Email & Notification Access has no verified example
+! 2026-12-13 setting: Permissions and switches/Keep the shell without Wi-Fi has no verified example
+! 2026-12-14 setting: Permissions and switches/Know my voice has no verified example
+! 2026-12-13 setting: Permissions and switches/Learn faster routes for new settings has no verified example
+! 2026-12-13 setting: Permissions and switches/Microphone & Voice Input has no verified example
+! 2026-12-13 setting: Permissions and switches/Music and videos has no verified example
+! 2026-12-13 setting: Permissions and switches/Notification digest has no verified example
+! 2026-12-13 setting: Permissions and switches/Online features has no verified example
+! 2026-12-13 setting: Permissions and switches/Open Android settings for Haley has no verified example
+! 2026-12-13 setting: Permissions and switches/Permissions and switches has no verified example
+! 2026-12-13 setting: Permissions and switches/Phone calls has no verified example
+! 2026-12-13 setting: Permissions and switches/Photo search has no verified example
+! 2026-12-13 setting: Permissions and switches/Place calls directly has no verified example
+! 2026-12-13 setting: Permissions and switches/Precise Location has no verified example
+! 2026-12-13 setting: Permissions and switches/Recording notes has no verified example
+! 2026-12-13 setting: Permissions and switches/Ringtone and alarm sounds has no verified example
+! 2026-12-13 setting: Permissions and switches/SMS Inbox & Messaging has no verified example
+! 2026-12-13 setting: Permissions and switches/Secure Settings (one tap) has no verified example
+! 2026-12-13 setting: Permissions and switches/Selected Phone Folder has no verified example
+! 2026-12-13 setting: Permissions and switches/Sensor record has no verified example
+! 2026-12-13 setting: Permissions and switches/Shake or flip to stop a timer has no verified example
+! 2026-12-13 setting: Permissions and switches/Shell route has no verified example
+! 2026-12-13 setting: Permissions and switches/Sideload Lock Lifted has no verified example
+! 2026-12-13 setting: Permissions and switches/System Notifications has no verified example
+! 2026-12-13 setting: Permissions and switches/Tap Allow for me has no verified example
+! 2026-12-13 setting: Permissions and switches/Type codes automatically has no verified example
+! 2026-12-13 setting: Permissions and switches/Unrestricted Background Battery has no verified example
+! 2026-12-13 setting: Permissions and switches/Usage Access has no verified example
+! 2026-12-13 setting: Personality/Formality has no verified example
+! 2026-12-13 setting: Personality/Humor has no verified example
+! 2026-12-13 setting: Personality/Learn from everyday conversation has no verified example
+! 2026-12-13 setting: Personality/Learn from what you tell her has no verified example
+! 2026-12-13 setting: Personality/Notice how I feel has no verified example
+! 2026-12-13 setting: Personality/Personality has no verified example
+! 2026-12-13 setting: Personality/Personality notes has no verified example
+! 2026-12-13 setting: Personality/Personality style has no verified example
+! 2026-12-13 setting: Personality/Reset personality to default has no verified example
+! 2026-12-13 setting: Personality/Say things in varied ways has no verified example
+! 2026-12-13 setting: Personality/Self-evolve: suggest new lines has no verified example
+! 2026-12-14 setting: Personality/Short answers has no verified example
+! 2026-12-13 setting: Phone tools/Anti-theft watch has no verified example
+! 2026-12-13 setting: Phone tools/Code Black: fake crash lock has no verified example
+! 2026-12-13 setting: Phone tools/Floating Haley bubble has no verified example
+! 2026-12-13 setting: Phone tools/Live interpreter has no verified example
+! 2026-12-13 setting: Phone tools/Phone details has no verified example
+! 2026-12-13 setting: Phone tools/Phone tools has no verified example
+! 2026-12-13 setting: Phone tools/Writing tools in other apps has no verified example
+! 2026-12-13 setting: Pipeline Studio/Model steps per run has no verified example
+! 2026-12-13 setting: Pipeline Studio/Most node runs per workflow has no verified example
+! 2026-12-13 setting: Sensors/Sensors has no verified example
+! 2026-12-13 setting: Settings/Creativity has no verified example
+! 2026-12-13 setting: Settings/Erase everything has no verified example
+! 2026-12-13 setting: Settings/Learn from my home screen has no verified example
+! 2026-12-13 setting: Settings/Light or dark has no verified example
+! 2026-12-13 setting: Settings/Longest pause between steps has no verified example
+! 2026-12-13 setting: Settings/Look has no verified example
+! 2026-12-13 setting: Settings/Most steps in one task has no verified example
+! 2026-12-13 setting: Settings/Open-source licences has no verified example
+! 2026-12-13 setting: Settings/Privacy has no verified example
+! 2026-12-13 setting: Settings/Replay taught skills has no verified example
+! 2026-12-13 setting: Settings/Reply limit (tokens) has no verified example
+! 2026-12-13 setting: Settings/Saved workflows has no verified example
+! 2026-12-13 setting: Settings/Send system prompt has no verified example
+! 2026-12-13 setting: Settings/Speak task progress has no verified example
+! 2026-12-13 setting: Settings/Translate has no verified example
+! 2026-12-13 setting: Speaking up on her own/Answer her by voice has no verified example
+! 2026-12-13 setting: Speaking up on her own/Charging announcement has no verified example
+! 2026-12-13 setting: Speaking up on her own/Commute and traffic warnings has no verified example
+! 2026-12-13 setting: Speaking up on her own/Daily greeting has no verified example
+! 2026-12-13 setting: Speaking up on her own/Low battery warning has no verified example
+! 2026-12-13 setting: Speaking up on her own/Meeting and calendar reminders has no verified example
+! 2026-12-13 setting: Speaking up on her own/Morning briefing has no verified example
+! 2026-12-13 setting: Speaking up on her own/Night mode question has no verified example
+! 2026-12-13 setting: Speaking up on her own/Remaining tasks review has no verified example
+! 2026-12-13 setting: Speaking up on her own/Speak up on her own has no verified example
+! 2026-12-13 setting: Speaking up on her own/Speaking up on her own has no verified example
+! 2026-12-13 setting: Speaking up on her own/Study and focus question has no verified example
+! 2026-12-13 setting: Voice and models/Haley offline voice has no verified example
+! 2026-12-13 setting: Voice and models/Voice and models has no verified example
+! 2026-12-13 setting: Wake phrase/Clean my voice in software has no verified example
+! 2026-12-13 setting: Wake phrase/Delete recorded clips has no verified example
+! 2026-12-13 setting: Wake phrase/Edge glow while Haley listens or works has no verified example
+! 2026-12-13 setting: Wake phrase/Learn my wake word from use has no verified example
+! 2026-12-13 setting: Wake phrase/Let me interrupt Haley by talking has no verified example
+! 2026-12-13 setting: Wake phrase/Listen while locked has no verified example
+! 2026-12-13 setting: Wake phrase/Really close apps when I say "close" has no verified example
+! 2026-12-13 setting: Wake phrase/Remove what the phone is playing has no verified example
+! 2026-12-13 setting: Wake phrase/Use my tools without opening Haley has no verified example
+! 2026-12-13 setting: Wake phrase/Wake is paused has no verified example
+! 2026-12-13 setting: Wake phrase/Wake phrase has no verified example
+! 2026-12-13 setting: Workflows and taught skills/Teach a new skill has no verified example
+! 2026-12-13 setting: Workflows and taught skills/Workflows and taught skills has no verified example
+! 2026-12-13 sheet.new card: switch offer unverified for approved folder
+! 2026-12-13 sheet.new screen: switch offer unverified for approved folder
+! 2026-12-13 sheet.set_cell card: switch offer unverified for approved folder
+! 2026-12-13 sheet.set_cell screen: switch offer unverified for approved folder
+! 2026-12-13 shelf: coding/New web page has no verified example
+! 2026-12-13 shelf: coding/Web projects has no verified example
+! 2026-12-13 shelf: device/Aircraft overhead has no verified example
+! 2026-12-13 shelf: device/Code Black has no verified example
+! 2026-12-13 shelf: device/Devices around me has no verified example
+! 2026-12-13 shelf: device/Sensors has no verified example
+! 2026-12-13 shelf: device/Smart home has no verified example
+! 2026-12-13 shelf: documents/Search my documents has no verified example
+! 2026-12-13 shelf: documents/Translator has no verified example
+! 2026-12-13 shelf: files/Backup and restore has no verified example
+! 2026-12-13 shelf: files/Files has no verified example
+! 2026-12-13 shelf: files/Folder access has no verified example
+! 2026-12-13 shelf: people/Call and message switches has no verified example
+! 2026-12-13 shelf: people/Shared with Haley has no verified example
+! 2026-12-13 shelf: planning/Calendar has no verified example
+! 2026-12-13 shelf: planning/Conversation history has no verified example
+! 2026-12-13 shelf: planning/Notes has no verified example
+! 2026-12-13 shelf: planning/Tasks and to-do has no verified example
+! 2026-12-13 shelf: settings/App settings has no verified example
+! 2026-12-13 shelf: settings/Haley settings has no verified example
+! 2026-12-13 shelf: settings/Models has no verified example
+! 2026-12-13 shelf: settings/Permissions and switches has no verified example
+! 2026-12-13 shelf: settings/Voice has no verified example
+! 2026-12-13 shelf: workflows/Learned skills and macros has no verified example
+! 2026-12-13 shelf: workflows/Pipeline Studio has no verified example
+! 2026-12-13 shelf: workflows/Text workflows has no verified example
+! 2026-12-13 shelf: workflows/Workflow draft has no verified example
+! 2026-12-13 slides.edit card: switch offer unverified for approved folder
+! 2026-12-13 slides.edit screen: switch offer unverified for approved folder
+! 2026-12-13 speech.details: different routes
+! 2026-12-13 storage: HaleyBackupChannel.kt references shared storage and writes files, review destination
+! 2026-12-13 storage: HaleyModelVault.java references shared storage and writes files, review destination
+! 2026-12-13 storage: haley_code.dart references shared storage and writes files, review destination
+! 2026-12-13 storage: haley_google_media.dart references shared storage and writes files, review destination
+! 2026-12-13 studio.img2img card: switch offer unverified for A picture in front and the FLUX picture model
+! 2026-12-13 studio.img2img screen: switch offer unverified for A picture in front and the FLUX picture model
+! 2026-12-13 studio.load card: switch offer unverified for Music and videos (READ_MEDIA_AUDIO / READ_MEDIA_VIDEO) or all-files
+! 2026-12-13 studio.load screen: switch offer unverified for Music and videos (READ_MEDIA_AUDIO / READ_MEDIA_VIDEO) or all-files
+! 2026-12-13 studio.notes card: switch offer unverified for Microphone; the offline voice bundle
+! 2026-12-13 studio.notes screen: switch offer unverified for Microphone; the offline voice bundle
+! 2026-12-13 studio.record card: switch offer unverified for Microphone
+! 2026-12-13 studio.record screen: switch offer unverified for Microphone
+! 2026-12-29 studio.record: different routes
+! 2026-12-29 studio.record: wake handed off to app
+! 2026-12-29 studio.stop_recording: different routes
+! 2026-12-29 studio.stop_recording: wake handed off to app
+! 2026-12-13 studio.video card: switch offer unverified for Music and videos
+! 2026-12-13 studio.video screen: switch offer unverified for Music and videos
+! 2026-12-13 voice.readiness: different routes
+! 2026-12-13 voice.readiness: wake handed off to app
+! 2026-12-13 workflow.teach card: switch offer unverified for Haley Screen Control (accessibility)
+! 2026-12-13 workflow.teach screen: switch offer unverified for Haley Screen Control (accessibility)

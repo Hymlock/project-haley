@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Haley's symbol, the crescent ring and its star, in the launcher's own colours. Traced from the launcher art. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="256" android:viewportHeight="256">
+    <path android:pathData="M162.40,83.44C152.48,75.01 137.62,68.22 119.33,68.21C85.09,68.14 59.93,95.50 58.53,125.68C57.43,161.24 90.72,192.19 123.97,192.02C158.56,191.07 184.44,163.19 183.98,130.51C183.53,118.47 180.32,108.81 176.22,101.34C175.42,100.79 178.18,110.97 178.08,114.14C177.66,142.85 154.33,167.98 125.27,169.37C95.93,169.38 71.95,146.53 72.05,125.46C72.70,103.10 98.63,76.94 134.34,75.50C144.88,75.93 157.15,79.02 162.40,83.44Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="sweep" android:centerX="121.5" android:centerY="130">
+                    <item android:offset="0.0000" android:color="#FFA866FC" />
+                    <item android:offset="0.0417" android:color="#FF9357FC" />
+                    <item android:offset="0.0833" android:color="#FF874EFC" />
+                    <item android:offset="0.1250" android:color="#FF7845FC" />
+                    <item android:offset="0.1667" android:color="#FF663FFC" />
+                    <item android:offset="0.2083" android:color="#FF573FF9" />
+                    <item android:offset="0.2500" android:color="#FF424BED" />
+                    <item android:offset="0.2917" android:color="#FF3651E7" />
+                    <item android:offset="0.3333" android:color="#FF2A60DB" />
+                    <item android:offset="0.3750" android:color="#FF1E75D2" />
+                    <item android:offset="0.4167" android:color="#FF1887C9" />
+                    <item android:offset="0.4583" android:color="#FF0F9FC0" />
+                    <item android:offset="0.5000" android:color="#FF0FB4C0" />
+                    <item android:offset="0.5417" android:color="#FF0CC6BD" />
+                    <item android:offset="0.5833" android:color="#FF12CCC0" />
+                    <item android:offset="0.6250" android:color="#FF15D5C3" />
+                    <item android:offset="0.6667" android:color="#FF1BDEC6" />
+                    <item android:offset="0.7083" android:color="#FF30EDCF" />
+                    <item android:offset="0.7500" android:color="#FF48F6D8" />
+                    <item android:offset="0.7917" android:color="#FF5AF9DB" />
+                    <item android:offset="0.8333" android:color="#FF57F6D8" />
+                    <item android:offset="0.8750" android:color="#FFB87AFC" />
+                    <item android:offset="0.9167" android:color="#FFB872FC" />
+                    <item android:offset="0.9583" android:color="#FFB472FC" />
+                    <item android:offset="1.0000" android:color="#FFA866FC" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFE1FCF6" android:pathData="M170.84,65.56C173.71,76.31 176.67,85.22 194.27,87.51C180.25,89.48 173.84,95.94 171.55,108.09C168.88,96.53 162.37,90.36 146.90,88.11C160.50,86.66 168.51,79.54 170.84,65.56Z" />
+</vector>

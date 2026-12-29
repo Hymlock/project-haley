@@ -1,0 +1,67 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:private_agent/services/haley_job_queue.dart';
+
+Future<void> waitFor(File file) async {
+  final deadline = Stopwatch()..start();
+  while (!await file.exists()) {
+    if (deadline.elapsed > const Duration(seconds: 40)) {
+      throw StateError('peer did not signal');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  final role = Platform.environment['HALEY_QUEUE_FIXTURE_ROLE'];
+  final exitsEarly = Platform.environment['HALEY_QUEUE_FIXTURE_EXIT'] == '1';
+  test('actual Windows queue peers do not overlap', () async {
+    final root = Directory(Platform.environment['HALEY_QUEUE_FIXTURE_ROOT']!);
+    File signal(String name) => File('${root.path}/$name');
+    print('fixture role=$role pid=$pid');
+    if (role == 'holder') {
+      var now = 1000000;
+      final q = HaleyJobQueue(root, owner: 'holder', now: () => now);
+      await q.submit(id: 'first', kind: 'picture');
+      expect((await q.claim('first', fence: true))?.state, JobState.running);
+      if (exitsEarly) await q.submit(id: 'abandoned', kind: 'sound');
+      await signal('held').writeAsString('$pid', flush: true);
+      await waitFor(signal('blocked'));
+      if (exitsEarly) {
+        // Terminate only this fixture, without recording completion or unlocking.
+        await signal('planned-exit').writeAsString('$pid', flush: true);
+        exit(17);
+      }
+      now += 31000;
+      expect((await q.finish('first', JobState.done))?.state, JobState.done);
+      await q.releaseMaker('first');
+      await signal('released').writeAsString('$pid', flush: true);
+    } else {
+      expect(role, 'peer');
+      await waitFor(signal('held'));
+      expect(int.parse(await signal('held').readAsString()), isNot(pid));
+      final q = HaleyJobQueue(root, owner: 'peer', now: () => 1031000);
+      await q.submit(id: 'second', kind: 'sound');
+      await q.submit(id: 'drop', kind: 'picture');
+      expect((await q.cancel('drop'))?.state, JobState.cancelled);
+      expect((await q.claim('second', fence: true))?.state, JobState.queued);
+      expect(
+        (await q.view()).singleWhere((job) => job.id == 'first').state,
+        JobState.running,
+      );
+      await signal('blocked').writeAsString('$pid', flush: true);
+      await waitFor(signal(exitsEarly ? 'owner-exited' : 'released'));
+      expect((await q.claim('second', fence: true))?.state, JobState.running);
+      expect((await q.finish('second', JobState.done))?.state, JobState.done);
+      await q.releaseMaker('second');
+      final rows = {for (final job in await q.view()) job.id: job.state};
+      expect(rows, {
+        'first': exitsEarly ? JobState.uncertain : JobState.done,
+        if (exitsEarly) 'abandoned': JobState.cancelled,
+        'second': JobState.done,
+        'drop': JobState.cancelled,
+      });
+    }
+  });
+}

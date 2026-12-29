@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later show their own start screen: Haley's launcher icon on the theme's background. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/haley_launch</item>
+        <item name="android:windowSplashScreenBackground">@color/haley_launch</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/haley_launcher</item>
+    </style>
+</resources>

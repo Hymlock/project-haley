@@ -1,0 +1,151 @@
+# Names the recogniser often mishears (stores, brands, services, places to go).
+# One per line, written as people write them. Used to snap a misheard word to the
+# closest real name by sound and spelling, and as recogniser hotwords. Your own
+# names (contacts, apps, things you told Haley, words you taught her) are added on the phone.
+Walmart
+Target
+Costco
+Kroger
+Walgreens
+CVS
+Rite Aid
+Home Depot
+Lowe's
+Best Buy
+Safeway
+Albertsons
+Publix
+Aldi
+Trader Joe's
+Whole Foods
+Sam's Club
+Dollar General
+Dollar Tree
+Family Dollar
+Kohl's
+Macy's
+Nordstrom
+JCPenney
+Marshalls
+TJ Maxx
+Ross
+Old Navy
+Gap
+IKEA
+Staples
+Office Depot
+PetSmart
+Petco
+GameStop
+AutoZone
+O'Reilly
+Advance Auto Parts
+Starbucks
+Dunkin
+McDonald's
+Burger King
+Wendy's
+Taco Bell
+Chipotle
+Subway
+Domino's
+Pizza Hut
+Papa John's
+KFC
+Popeyes
+Chick-fil-A
+Panera
+Olive Garden
+Applebee's
+Chili's
+Denny's
+IHOP
+Waffle House
+Arby's
+Sonic
+Dairy Queen
+Five Guys
+In-N-Out
+Shell
+Chevron
+Exxon
+Mobil
+Speedway
+Wawa
+Sheetz
+QuikTrip
+Circle K
+7-Eleven
+Amazon
+eBay
+Etsy
+Netflix
+Hulu
+Disney Plus
+Spotify
+YouTube
+Pandora
+Audible
+Uber
+Lyft
+DoorDash
+Instacart
+Grubhub
+Airbnb
+Expedia
+Google
+Gmail
+Chrome
+WhatsApp
+Telegram
+Signal
+Facebook
+Instagram
+Messenger
+Snapchat
+TikTok
+Twitter
+Reddit
+LinkedIn
+Pinterest
+Discord
+Zoom
+Teams
+Outlook
+Dropbox
+OneDrive
+PayPal
+Venmo
+Cash App
+Zelle
+Chase
+Wells Fargo
+Bank of America
+Citibank
+Capital One
+FedEx
+UPS
+USPS
+DHL
+Verizon
+AT&T
+T-Mobile
+Xfinity
+Comcast
+Spectrum
+Tesla
+Toyota
+Honda
+Ford
+Chevrolet
+Nissan
+Hyundai
+Subaru
+Volkswagen
+Samsung
+Apple
+Microsoft
+Nintendo
+PlayStation
+Xbox
+Steam

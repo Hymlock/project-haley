@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the folders Haley actually hands to other apps (security sweep S-5, Dec 9): share/
+     (pictures, sounds), files-share/ (a copy of the one file the owner opens or shares from
+     Files), panel-capture/ (panel photo and video), camera_snapshots/ (the camera eye) and
+     share-inbox/ (files shared to Haley, opened in a reader). Models, memory, the rest of
+     Haley's files and the owner's shared storage cannot be named by a content address. -->
+<paths>
+    <cache-path name="share" path="share/" />
+    <cache-path name="files_share" path="files-share/" />
+    <cache-path name="panel_capture" path="panel-capture/" />
+    <cache-path name="camera_snapshots" path="camera_snapshots/" />
+    <files-path name="share_inbox" path="share-inbox/" />
+</paths>

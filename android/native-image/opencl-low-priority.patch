@@ -1,0 +1,24 @@
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -8944,8 +8944,19 @@
+     cl_context            shared_context;
+     cl_context_properties properties[] = { (intptr_t) CL_CONTEXT_PLATFORM, (intptr_t) default_device->platform->id, 0 };
+ 
+-    CL_CHECK(
+-        (shared_context = clCreateContext(properties, device_ids.size(), device_ids.data(), NULL, NULL, &err), err));
++    // Haley: a long job lets the screen draw first. Without this one picture held the phone's
++    // screen for up to eleven seconds and Android closed the app (Dec 12 2026, Adreno).
++    // CL_CONTEXT_PRIORITY_HINT_QCOM = CL_PRIORITY_HINT_LOW_QCOM; a driver without it gets the plain context.
++    cl_context_properties gentle[] = { (intptr_t) CL_CONTEXT_PLATFORM, (intptr_t) default_device->platform->id,
++                                       (intptr_t) 0x40C9, (intptr_t) 0x40CC, 0 };
++    shared_context = clCreateContext(gentle, device_ids.size(), device_ids.data(), NULL, NULL, &err);
++    if (err == CL_SUCCESS) {
++        GGML_LOG_WARN("ggml_opencl: low priority context\n");
++    } else {
++        GGML_LOG_WARN("ggml_opencl: no low priority context (%d)\n", err);
++        CL_CHECK(
++            (shared_context = clCreateContext(properties, device_ids.size(), device_ids.data(), NULL, NULL, &err), err));
++    }
+ 
+     for (auto dev = candidate_devices, dev_end = candidate_devices + n_candidate_devices; dev != dev_end; dev++) {
+         GGML_LOG_INFO("\nggml_opencl: device: '%s (%s)'\n", dev->name, dev->version);

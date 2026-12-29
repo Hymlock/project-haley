@@ -1,0 +1,323 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+  <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+  <!-- Owner, Dec 8: off until granted once over USB (pm grant). Lets the one-tap Shizuku start switch Wireless debugging on. -->
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions,ScopedStorage,QueryAllPackagesPermission" />
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ProtectedPermissions,ScopedStorage,QueryAllPackagesPermission" />
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+  <!-- Studio: find the owner's music and videos by name (Android 13+); asked at first use, off until granted. -->
+  <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+  <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+  <!-- Photos: request full or Android 14+ selected access only from the owner's Photos action. -->
+  <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+  <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+
+  <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+  <!-- Haley's own timers ring on time (an alarm-clock alarm): granted to timer apps on Android 13+. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.READ_CALENDAR" />
+  <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+  <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+  <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+  <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions,ScopedStorage,QueryAllPackagesPermission" />
+  <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.SEND_SMS" />
+  <uses-permission android:name="android.permission.RECEIVE_SMS" />
+  <uses-permission android:name="android.permission.READ_SMS" />
+  <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+  <uses-permission android:name="android.permission.READ_CONTACTS" />
+  <!-- Place calls directly: used only when the owner turns the switch on in Permissions. -->
+  <uses-permission android:name="android.permission.CALL_PHONE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <!-- "Remove what the phone is playing" (owner, Dec 11): off by default, Android asks each time. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="ProtectedPermissions,ScopedStorage,QueryAllPackagesPermission" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <!-- Sentry takes its photo with the phone locked; only while the owner has armed it. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+  <!-- Reading a book aloud with the screen off (media notification and lock-screen controls). -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.NFC" />
+  <!-- "Nearest Walmart": one fix when asked, never in the background. Owner approved precise location Dec 6 2026. -->
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+  <!-- Step tracking for the sensor record (owner approved Dec 9; its own switch, off by default). -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Sensor record (owner, Dec 9 "Yes to all of these"), each behind its own Sensor record switch,
+       off by default and asked for only when that switch is turned on. -->
+  <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
+  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+  <!-- "When a Bluetooth device connects" (the car): owner, Dec 11 "add any permissions behind its own
+       switch"; asked for only when that switch is turned on. -->
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+  <uses-permission android:name="android.permission.health.READ_STEPS" />
+  <uses-permission android:name="android.permission.UWB_RANGING" />
+  <uses-permission android:name="android.permission.RANGING" />
+  <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+  <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+  <!-- Newer Android: reach Home Assistant on the home network (asked only when smart home is used). -->
+  <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+  <!-- "Close Pandora" really ends the app. Owner approved Dec 6 2026; used only when the wake settings switch is on (off by default). -->
+  <!-- "Install this app file": Android's installer still asks (HaleyAppInstall). -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <!-- Network -->
+  <!-- Floating overlay window -->
+  <!-- App listing / launching -->
+  <!-- Voice input -->
+  <!-- Contacts -->
+  <!-- SMS Inbox & Messaging -->
+  <!-- Notifications -->
+  <!-- System control -->
+  <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+  <uses-feature android:name="android.hardware.nfc" android:required="false" />
+  <!-- Storage Access (Files, Downloads, Documents) -->
+  <!-- App Usage Stats (Most Used Apps / Screen Time) -->
+  <application android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" tools:replace="android:allowBackup,android:fullBackupContent,android:dataExtractionRules" android:label="${haleyLabel}" android:name=".HaleyApplication" android:largeHeap="true" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security_config" android:icon="@mipmap/haley_launcher">
+    <service android:name="com.local.haley.agent.HaleyLinkJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+    <receiver android:name="com.local.haley.agent.HaleySensorAlerts$Answer" android:exported="false" />
+    <activity android:name="com.local.haley.agent.HaleyHealthNotice" android:exported="true" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:taskAffinity="com.local.haley.health" android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+      <intent-filter>
+        <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+      </intent-filter>
+    </activity>
+    <activity-alias android:name=".HealthPermissionUsage" android:exported="true"
+        android:targetActivity="com.local.haley.agent.HaleyHealthNotice"
+        android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+        <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+      </intent-filter>
+    </activity-alias>
+    <uses-native-library android:name="libOpenCL.so" android:required="false" />
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity="" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
+      <!-- Specifies an Android theme to apply to this Activity as soon as
+                 the Android process has started. This theme is visible to the user
+                 while the Flutter UI initializes. After that, this theme continues
+                 to determine the Window background behind the Flutter UI. -->
+      <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+    </activity>
+    <!-- Back from a service's sign-in page, on Haley's own site (haleySite in build.gradle.kts). -->
+    <activity android:name=".HaleyReturnActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:noHistory="true" android:taskAffinity="com.local.haley.return">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" android:host="${haleySite}" android:path="/haley/return" />
+      </intent-filter>
+    </activity>
+    <meta-data android:name="haley.site" android:value="${haleySite}" />
+    <!-- Share to Haley from any app: files are copied into Haley's private share inbox. -->
+    <activity android:name=".HaleyShareFilesActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:noHistory="true" android:taskAffinity="com.local.haley.share" android:label="Haley">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="application/pdf" />
+        <data android:mimeType="audio/*" />
+        <data android:mimeType="video/*" />
+        <data android:mimeType="text/csv" />
+        <data android:mimeType="text/comma-separated-values" />
+        <data android:mimeType="application/msword" />
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+        <data android:mimeType="application/vnd.oasis.opendocument.text" />
+        <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
+    </activity>
+    <!-- PrivateAgent accessibility service: reads screen hierarchy and
+             performs gestures (tap, swipe, scroll, type) on behalf of the user. -->
+    <!-- Notification Listener for live email & SMS inbox triage -->
+    <!-- FileProvider for Jarvis Eye camera snapshot captures -->
+    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+    </provider>
+    <!-- Shizuku provider (optional privileged commands) -->
+    <!-- Don't delete the meta-data below.
+             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+    <meta-data android:name="flutterEmbedding" android:value="2" />
+    <!-- Restored Dec 6 (owner: every system stays, behind its own switch). Off until the owner enables each one. -->
+    <!-- The wake panel's "+": a typing box or a picker over the app in front. Not exported. -->
+    <activity android:name=".HaleyPanelInputActivity" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:taskAffinity="com.local.haley.input" android:windowSoftInputMode="stateAlwaysVisible|adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|keyboard|screenLayout|uiMode" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <activity android:name="com.local.haley.agent.HaleyResultActivity" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:noHistory="true" android:taskAffinity="com.local.haley.result" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <activity android:name="com.privateagent.private_agent.HaleyCalendarAskActivity" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:taskAffinity="com.local.haley.ask" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <activity android:name="com.local.haley.agent.HaleyAnswerActivity" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:noHistory="true" android:taskAffinity="com.local.haley.answer" android:launchMode="singleInstance" android:showWhenLocked="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <service android:name="com.privateagent.private_agent.AgentAccessibilityService" android:exported="true" android:label="@string/accessibility_service_label" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
+    </service>
+    <!-- The floating Haley bubble; on only while its switch is. It comes back after a restart or an update. -->
+    <service android:name="com.local.haley.agent.HaleyBubble" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows the floating Haley bubble over other apps, which the owner taps to talk to Haley." />
+    </service>
+    <receiver android:name="com.local.haley.agent.HaleyBubble$Again" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+    <service android:name="com.privateagent.private_agent.InboxNotificationListenerService" android:label="Haley message reader" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
+      <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+    </service>
+    <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+  <service android:name="com.local.haley.agent.HaleyAssistantService" android:label="@string/haley_assistant_service_name" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION" xmlns:android="http://schemas.android.com/apk/res/android"><intent-filter><action android:name="android.service.voice.VoiceInteractionService" /></intent-filter><meta-data android:name="android.voice_interaction" android:resource="@xml/haley_voice_interaction" /></service>
+<service android:name="com.local.haley.agent.HaleyAssistantSessionService" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION" xmlns:android="http://schemas.android.com/apk/res/android" />
+<service android:name="com.local.haley.agent.HaleyAssistantRecognitionService" android:exported="true" android:permission="android.permission.BIND_SPEECH_RECOGNITION_SERVICE" xmlns:android="http://schemas.android.com/apk/res/android"><intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter></service>
+    <!-- ACE-Step songs run in their own process: an engine failure or a stop ends only that process. -->
+    <service android:name="com.local.haley.agent.HaleySongService" android:exported="false" android:process=":song" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Runs one offline song the owner asked Haley to make; ends when the song is done." />
+    </service>
+    <service android:name="com.local.haley.agent.reader.HaleyReaderService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+    <!-- Shake or flip to stop Haley's ringing timer: started by the timer's exact alarm, at most 2.5 minutes. -->
+    <service android:name="com.local.haley.agent.HaleyTimerGestures$Listen" android:exported="false" android:foregroundServiceType="shortService" />
+    <receiver android:name="com.local.haley.agent.HaleyTimerGestures$Fire" android:exported="false" />
+    <receiver android:name="com.privateagent.private_agent.HaleyMediaSleepTimer" android:exported="false" />
+    <receiver android:name="com.local.haley.agent.HaleyPlaceReminder" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+    <!-- The end of "do not disturb until 7 AM", kept over a restart. -->
+    <receiver android:name="com.privateagent.private_agent.HaleyQuietEnd" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+    <service android:name="com.local.haley.agent.HaleyBackgroundWakeService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="microphone" />
+    <service android:name="com.local.haley.agent.HaleySentry" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="camera|specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Watches for the phone being moved while the owner has armed Sentry and the camera permission is off; ends when disarmed." />
+    </service>
+    <!-- Reminders and Telegram requests with her screen closed; each only while its own switch is on. -->
+    <service android:name="com.local.haley.agent.HaleyAway" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Takes requests from the owner's paired Telegram chat while the owner has that switch and online features on." />
+    </service>
+    <receiver android:name="com.local.haley.agent.HaleyAway$Tick" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+    <!-- Air gestures; on only while the owner has them on. Back after a restart through HaleyBubble$Again. -->
+    <service android:name="com.local.haley.agent.HaleyAirGestures" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Reads the proximity sensor while the owner has air gestures on, so a hand over the phone can skip or pause music in any app." />
+    </service>
+    <service android:name="com.local.haley.agent.HaleyPlaybackSound" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="mediaProjection" />
+    <activity android:name="com.local.haley.agent.HaleyPlaybackSound$Ask" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:taskAffinity="com.local.haley.playback" android:configChanges="orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <activity android:name="com.local.haley.agent.HaleyMediaTrash$Ask" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:taskAffinity="com.local.haley.trash" android:configChanges="orientation|screenSize|screenLayout|uiMode" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <!-- Hands a file to Android's own print window, which shows the pages and asks. -->
+    <activity android:name="com.local.haley.agent.HaleyNearby$Print" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:taskAffinity="com.local.haley.print" android:configChanges="orientation|screenSize|screenLayout|uiMode|keyboard|keyboardHidden|smallestScreenSize|density|fontScale" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <activity android:name="com.local.haley.agent.HaleyOwnerCheck$Ask" android:exported="false" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:taskAffinity="com.local.haley.ownercheck" android:configChanges="orientation|screenSize|screenLayout|uiMode|keyboard|keyboardHidden|smallestScreenSize|density|fontScale" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <service android:name="com.local.haley.agent.HaleyListenTile" android:exported="true" android:label="Haley listening" android:icon="@drawable/ic_haley" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+    <service android:name="com.local.haley.agent.HaleyCircleTile" android:exported="true" android:label="Circle to search" android:icon="@drawable/ic_haley" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter></service>
+    <!-- The pairing code typed into Haley's pairing notification (her own shell). -->
+    <!-- Writing tools in other apps' text menu: off until the owner turns it on in Haley settings. -->
+    <activity android:name="com.local.haley.agent.HaleyWritingToolsActivity" android:exported="true" android:enabled="false" android:label="Haley: rewrite" android:excludeFromRecents="true" android:autoRemoveFromRecents="true" android:noHistory="true" android:taskAffinity="com.local.haley.writing" android:theme="@android:style/Theme.DeviceDefault.Dialog"><intent-filter><action android:name="android.intent.action.PROCESS_TEXT" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /></intent-filter></activity>
+    <receiver android:name="com.local.haley.agent.HaleyAdbShell$PairingReply" android:exported="false" />
+    <receiver android:name="com.local.haley.agent.HaleyAdbShell$Restart" android:exported="false" />
+    <!-- The sensor record's 15-minute round (only while one of its switches is on). -->
+    <receiver android:name="com.local.haley.agent.HaleySensorRecord$Tick" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+    <!-- Haley's own timers: the ring at the end (flutter_local_notifications). -->
+    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" android:exported="false" />
+    <!-- After a restart or an update: Haley's timer rings come back (the plugin keeps them), and the
+         sensor record's 15-minute round is armed again for the groups that are on. -->
+    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+      </intent-filter>
+    </receiver>
+</application>
+  <!-- Required to query activities that can process text, see:
+         https://developer.android.com/training/package-visibility and
+         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+
+         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
+  <queries>
+    <package android:name="com.google.android.apps.healthdata" />
+    <package android:name="moe.shizuku.privileged.api" />
+    <package android:name="com.pandora.android" />
+    <package android:name="com.google.android.youtube" />
+    <!-- Camera intent for Jarvis Eye optical scanner -->
+    <intent>
+      <action android:name="android.media.action.IMAGE_CAPTURE" />
+    </intent>
+    <!-- Speech Recognition Service for speech_to_text continuous listening -->
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.PROCESS_TEXT" />
+      <data android:mimeType="text/plain" />
+    </intent>
+    <!-- TTS engine discovery for flutter_tts -->
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+    <!-- Dialer intents used by SystemControlService -->
+    <intent>
+      <action android:name="android.intent.action.DIAL" />
+      <data android:scheme="tel" />
+    </intent>
+    <!-- So Haley can tell whether a Clock app will take an alarm or timer before saying it did. -->
+    <intent>
+      <action android:name="android.intent.action.SET_TIMER" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SET_ALARM" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SHOW_ALARMS" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SHOW_TIMERS" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.DISMISS_ALARM" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.DISMISS_TIMER" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SNOOZE_ALARM" />
+    </intent>
+  </queries>
+</manifest>

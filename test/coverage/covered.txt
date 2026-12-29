@@ -1,0 +1,328 @@
+# Requests the coverage test keeps covered (regenerate from build/coverage/report.md when more are fixed).
+add a contact form
+add a meeting tomorrow at 3
+add buy eggs to my to do list
+add milk to my shopping list
+answer the call
+any important emails
+back up my memories
+be quiet
+block this number
+call 555 0100
+call Sam on WhatsApp
+call Sam on speaker
+call back the last missed call
+call mom
+call mum
+call my voicemail
+called mom
+can you turn on the lights
+cancel
+cancel my 3pm meeting
+cast my screen to the TV
+catch me up
+change the date in the document to Friday
+change the wake word
+check my email
+clear my notifications
+clear out my pictures folder
+clear the shared files
+close camera
+close the garage door
+close this app
+connect to my car
+connect to my headphones
+connect to my smart watch
+convert 5 miles to km
+convert this to mp3
+copy this file to the backup folder
+could you take a selfie
+create a new document called notes
+create a new spreadsheet
+crop the picture to the left half
+cut the first ten seconds
+decline the call
+delete all my songs older than a month
+delete everything older than a week
+delete that picture
+delete this file
+describe this photo
+did Sam text me
+dim the bedroom lights to 30 percent
+download a new model
+download this file
+draw a dragon
+edit cell B7 to 500
+edit my memory
+email this to bob@example.com
+enter my 2fa code
+extract the audio from this video
+fade out the song
+fill out this form
+fill out this form for me
+find my earbuds
+find pictures of my dog
+find the photo of the red car
+find the word invoice in this document
+flashlight on
+flip a coin
+forget my locker code
+forward that message to Bob
+generate an image of a sunset over the sea
+go back
+go home
+go to page 5
+go to the end of the page
+go to the top of the page
+good job
+google how tall is the eiffel tower
+haley haley turn on the flashlight
+halo open spotify
+hang up
+hayley what time is it
+hey haley open the camra
+how are you
+how do you say thank you in Japanese
+how do you spell necessary
+how is my commute
+how many days until Christmas
+how much battery do I have
+how much data have I used
+how much storage do I have
+how's the traffic
+install instagram
+is my phone charging
+is the front door locked
+is the garage door open
+launch netflix
+like this song
+list my documents
+lock the front door
+look up flights to London
+make a QR code for my wifi
+make a chart from this table
+make a new folder called taxes
+make a picture of a cat in space
+make a sound of rain
+make me a website for my bakery
+make the audio louder
+make the picture black and white
+make the picture square
+make this picture look like a painting
+maker picture of a horse
+move my dentist appointment to Friday
+move this file to the taxes folder
+mute the call
+never mind
+next page
+next picture
+okay play music
+open camera and recognize this
+open chrome and search for cats
+open google maps
+open my camera and start recording video
+open my camera and take a picture
+open my camera and tell me what this is
+open my camera, take a picture and send it to Sam
+open my resume
+open settings in haley
+open the blinds
+open the camera
+open the camera and translate this for me
+open the code scratchpad
+open the compass
+open you tube
+open your settings
+open youtube
+open youtube and search for lofi music
+opened my resume
+opened settings
+opened youtube
+page down
+page up
+pair a new bluetooth device
+pause reading
+pause the microphone
+pause the music
+play music on spotify
+play my last recording
+play some music
+play sum music
+play the news
+play the next song
+played the next song
+please set an alarm for six
+previous page
+previous song
+print this
+put my phone on vibrate
+put the call on speaker
+read my last text
+read my latest email
+read my messages then play some music
+read my new messages
+read my notes
+read my notifications
+read the QR code in this picture
+read the document to me
+read the next page
+read the pdf I shared
+read the screen to me
+read this article
+read this document
+read this out loud
+read this page aloud
+record a video
+record a voice memo
+record macro
+record the meeting
+redial the last number
+reed my messages
+remember my wife's birthday is June 3rd
+remember that my locker code is 4412
+remind me every Monday to water the plants
+remind me in 20 minutes to check the oven
+remind me to buy milk
+remind me to buy milk when I get to the store
+remind me to call mom at 5
+remind me tomorrow morning to pay rent
+remind me when I get home to take out the trash
+remove the person from this photo
+rename all these files with the date
+rename this file to receipts
+repeat that
+repeat this song
+reply to that email saying thanks
+restore my backup
+resume music
+roll a die
+rotate this photo
+run my morning routine
+run the photo text workflow
+save it as a pdf
+say that again
+scan a document
+scan this QR code
+scan this document
+scan this receipt
+scroll down
+scroll down three pages
+scroll up
+search my notes for the wifi password
+search the web for best pizza near me
+send a WhatsApp message to Sam saying hi
+send a message to mom saying I'm on my way
+send a voice message to Sam
+set a timer for 10 minutes
+set a timer for 10 minutes and turn on the flashlight
+set a timmer for 5 minutes
+set an alarm for 7 am
+set an alarm for 7 every weekday
+set the thermostat to 21
+share my screen
+show me the picture from yesterday
+show my call log
+show my output history
+show my pictures
+show my workflows
+show photos from last weekend
+show the front door camera
+shuffle my music
+silence my phone
+skip this song
+start recording
+start recording audio
+start recording video
+stop
+stop it
+stop reading
+stop record
+stop recording
+stop recording video
+stop talking
+summarize my last recording
+summarize this pdf
+switch to the bigger model
+take a note
+take a photo
+take a picture and read it to me
+take a selfie
+tap send
+tell me a joke
+tell me what this is
+text Sam that I'm running late
+text mom im running late
+text my wife I love you
+texted Sam hello
+thank you
+transcribe this recording
+translate good morning to French
+translate this sign
+turn of the flash light
+turn off all the lights
+turn off do not disturb
+turn off the flashlight
+turn off the lights and lock the front door
+turn off the living room lights
+turn on dark mode
+turn on do not disturb
+turn on do not disturb and set an alarm for 7
+turn on my hotspot
+turn on nfc
+turn on night light
+turn on online features
+turn on the flash for the camera
+turn on the flash lite
+turn on the flashlight
+turn on the floating bubble
+turn on the kitchen lights
+turn on the level
+turn the recording into notes
+turn the ringer back on
+turned off the flashlight
+turned off the lights
+type the verification code
+uh what's the weather
+um set a timer for ten minutes
+uninstall this app
+unlock the front door
+wake me up at 6:30
+wake me up in 30 minutes
+what can you do
+what devices are connected
+what did I miss
+what did I share with you
+what did we talk about yesterday
+what did you make today
+what did you say
+what does the pdf say
+what files did I download today
+what time is it
+what were the action items from the meeting
+what's 15 percent of 80
+what's 23 times 47
+what's in this picture
+what's my battery level
+what's my location
+what's my next appointment
+what's my phone number
+what's on my calendar today
+what's on my shopping list
+what's on my to do list
+what's playing
+what's the battery temperature
+what's the humidity
+what's the meaning of life
+what's the news
+what's the score of the game
+what's the temperature in the house
+what's the weather
+what's the weather like
+what's the weather tomorrow
+what's your name
+whats the whether
+where am I
+which model are you using
+who called me
+who is calling
+who made you

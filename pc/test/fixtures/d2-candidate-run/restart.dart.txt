@@ -1,0 +1,92 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:crdt/crdt.dart' as c;
+import 'package:crdt/map_crdt.dart';
+import 'package:crdt_lf/crdt_lf.dart' as lf;
+
+abstract class Replica {
+  Future<void> put(String k, String? value);
+  Future<void> read(List<int> bytes);
+  Future<void> restore(List<int> bytes);
+  List<int> export();
+  List<int> checkpoint();
+  Map<String, dynamic> get state;
+}
+class Simple implements Replica {
+  final engine = MapCrdt(['shared']);
+  @override Future<void> put(String k, String? v) => engine.put('shared', k, v, v == null);
+  @override Future<void> read(List<int> bytes) => engine.merge(c.parseCrdtChangeset(jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>));
+  @override Future<void> restore(List<int> bytes) => read(bytes);
+  @override List<int> export() => utf8.encode(jsonEncode(engine.getChangeset()));
+  @override List<int> checkpoint() => export();
+  @override Map<String,dynamic> get state => engine.getMap('shared');
+}
+class LocalFirst implements Replica {
+  late final lf.CRDTDocument engine;
+  late final lf.CRDTMapHandler<String> map;
+  LocalFirst(int peer) {
+    engine = lf.CRDTDocument(peerId: lf.PeerId.parse('45ee6b65-b393-40b7-9755-${peer.toString().padLeft(12, '0')}'));
+    map = lf.CRDTMapHandler<String>(engine, 'shared', handlerType: 'haley_synthetic');
+  }
+  @override Future<void> put(String k, String? v) async { if (v == null) { map.delete(k); } else { map.set(k,v); } }
+  @override Future<void> read(List<int> bytes) async { engine.binaryImportChanges(Uint8List.fromList(bytes)); }
+  @override Future<void> restore(List<int> bytes) async { engine.import(snapshot: lf.Snapshot.fromBytes(Uint8List.fromList(bytes))); }
+  @override List<int> export() => engine.binaryExportChanges();
+  @override List<int> checkpoint() => engine.takeSnapshot(pruneHistory: false).toBytes();
+  @override Map<String,dynamic> get state => map.value;
+}
+void need(bool ok, String message) { if (!ok) throw StateError(message); }
+bool hasText(List<int> bytes, String value) => latin1.decode(bytes).contains(value);
+const forgotten = 'M-01', live = 'M-03';
+const apart = 'opaque-newer-stale-edit', alive = 'opaque-survivor';
+const marker = 'forget:M-01';
+Future<void> run(String phase, String name, Replica Function(int) newPeer) async {
+  File f(String suffix) => File('receipts/$name-$suffix.bin');
+  void write(String suffix, List<int> bytes) => f(suffix).writeAsBytesSync(bytes, flush: true);
+  List<int> read(String suffix) => f(suffix).readAsBytesSync();
+  if (phase == 'seed') {
+    final a = newPeer(1), b = newPeer(2);
+    await a.put(forgotten,'opaque-oldest'); await a.put(live,alive);
+    write('old1', a.export()); await b.read(read('old1'));
+    await b.put(forgotten,'opaque-second'); write('old2', b.export());
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await a.put(forgotten,null); await a.put(marker,'1'); write('control', a.export());
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await b.put(forgotten,apart); write('stale', b.export());
+    return;
+  }
+  for (final controlFirst in [true,false]) {
+    final label = controlFirst ? 'control-first' : 'data-first';
+    if (phase == 'interrupt') {
+      final replica = newPeer(controlFirst ? 3 : 4);
+      for (final batch in controlFirst ? ['control','old1'] : ['old1','old2']) {
+        await replica.read(read(batch));
+      }
+      write(label,replica.checkpoint());
+      continue;
+    }
+    final replica = newPeer(controlFirst ? 5 : 6);
+    await replica.restore(read(label));
+    need(replica.state[live] == alive,'live control missing after process restart');
+    for (final batch in controlFirst ? ['old1','old2','stale'] : ['old2','stale','control']) {
+      await replica.read(read(batch));
+    }
+    need(replica.state[marker] == '1','missing content-free marker after catch-up');
+    final raw = replica.state;
+    final rawCheckpoint = replica.checkpoint();
+    final rawExport = replica.export();
+    final allowed = {...raw}..removeWhere((key, _) => key.startsWith('forget:') || raw.containsKey('forget:$key'));
+    need(!allowed.containsKey(forgotten) && allowed[live] == alive, 'projection or live control failed');
+    final shapedOutbound = utf8.encode(jsonEncode(allowed));
+    need(!hasText(shapedOutbound,apart) && hasText(shapedOutbound,alive),'shaped outbound check failed');
+    need(hasText(rawCheckpoint,alive),'checkpoint scan has no positive control');
+    print(jsonEncode({'engine':name,'order':label,'rawVisible':raw.containsKey(forgotten),'nativeCheckpointContainsStaleBody':hasText(rawCheckpoint,apart),'nativeDeltaContainsStaleBody':hasText(rawExport,apart),'testProjectionHidBody':true,'liveControl':true}));
+  }
+}
+Future<void> main(List<String> args) async {
+  need(args.length == 1 && ['seed','interrupt','resume'].contains(args.single),'bad phase');
+  Directory('receipts').createSync();
+  await run(args.single,'crdt-5.1.3',(_) => Simple());
+  await run(args.single,'crdt_lf-5.5.0',LocalFirst.new);
+}

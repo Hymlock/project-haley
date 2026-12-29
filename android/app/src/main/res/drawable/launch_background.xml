@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- While Haley starts (before Android 12, which shows the launcher icon itself): her symbol on the theme's own background. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/haley_launch" />
+    <item android:drawable="@drawable/haley_symbol" android:width="112dp" android:height="112dp" android:gravity="center" />
+</layer-list>

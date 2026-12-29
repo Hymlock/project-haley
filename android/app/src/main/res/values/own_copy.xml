@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Tap Allow for me" and what Android shows only to an accessibility tool: never in a published build (owner, Dec 12). -->
+<resources><bool name="haley_own_copy">false</bool></resources>

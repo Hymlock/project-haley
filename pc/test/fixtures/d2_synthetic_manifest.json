@@ -1,0 +1,182 @@
+{
+  "schema": "haley-d2-fixture-v1",
+  "syntheticOnly": true,
+  "transport": "none; fixture validation only",
+  "candidatePackages": [
+    "crdt@5.1.3",
+    "crdt_lf"
+  ],
+  "replicas": [
+    {
+      "id": "A",
+      "role": "android-like"
+    },
+    {
+      "id": "W",
+      "role": "windows-like"
+    },
+    {
+      "id": "X",
+      "role": "unpaired"
+    },
+    {
+      "id": "A2",
+      "role": "replacement"
+    }
+  ],
+  "records": [
+    {
+      "id": "M-01",
+      "kind": "memory",
+      "text": "violet-canary-4d7f wants tea on Mars"
+    },
+    {
+      "id": "M-02",
+      "kind": "memory",
+      "text": "violet-canary-4d7f does not want tea on Mars"
+    },
+    {
+      "id": "M-03",
+      "kind": "memory",
+      "text": "synthetic survivor: the moon is made of paper"
+    },
+    {
+      "id": "M-04",
+      "kind": "memory",
+      "text": "violet-canary-4d7f wants tea on Mars"
+    },
+    {
+      "id": "P-01",
+      "kind": "personality",
+      "text": "short and friendly"
+    },
+    {
+      "id": "S-01",
+      "kind": "setting",
+      "key": "theme",
+      "text": "light"
+    },
+    {
+      "id": "S-02",
+      "kind": "setting",
+      "key": "captionSize",
+      "text": "normal"
+    },
+    {
+      "id": "T-01",
+      "kind": "turn",
+      "clock": 100,
+      "text": "fixture older A"
+    },
+    {
+      "id": "T-02",
+      "kind": "turn",
+      "clock": 100,
+      "text": "fixture older W"
+    },
+    {
+      "id": "T-03",
+      "kind": "turn",
+      "clock": 200,
+      "text": "fixture offline edit A"
+    },
+    {
+      "id": "T-04",
+      "kind": "turn",
+      "clock": 200,
+      "text": "fixture offline edit W"
+    },
+    {
+      "id": "F-01",
+      "kind": "workflow",
+      "text": "Inert reviewed export description (non-executable fixture)."
+    }
+  ],
+  "mustStayLocal": [
+    "credentials",
+    "devicePermissions",
+    "notificationContents",
+    "contactRecords",
+    "rawAudio",
+    "fileBodies",
+    "onlinePermission"
+  ],
+  "cases": [
+    {
+      "id": "pair-denied",
+      "records": [],
+      "invariant": "Unpaired or mismatched acceptance cannot expose any replicas' records."
+    },
+    {
+      "id": "edit-then-delete",
+      "records": [
+        "M-01",
+        "M-02",
+        "T-03",
+        "T-04"
+      ],
+      "invariant": "Deleted M-01 is never republished; keep M-02 and both equally dated turn IDs."
+    },
+    {
+      "id": "delete-then-edit",
+      "records": [
+        "M-01",
+        "M-02"
+      ],
+      "invariant": "A stale edit cannot clear the exact deletion fence, even with a larger clock."
+    },
+    {
+      "id": "offline-field-merge",
+      "records": [
+        "P-01",
+        "S-01",
+        "S-02",
+        "T-03",
+        "T-04"
+      ],
+      "invariant": "Independent setting keys, both turn IDs and deterministic personality conflict outcome survive."
+    },
+    {
+      "id": "one-old-backup",
+      "records": [
+        "M-01",
+        "M-02",
+        "M-03"
+      ],
+      "invariant": "One old backup cannot replace current trust or the deletion fence."
+    },
+    {
+      "id": "two-old-backups",
+      "records": [
+        "M-01"
+      ],
+      "invariant": "Two pre-forget backups do not establish current trust; quarantine without current proof."
+    },
+    {
+      "id": "interrupt-catch-up",
+      "records": [
+        "M-01"
+      ],
+      "invariant": "Late fence, interruption and repeated pages keep stale data hidden until completed durable checkpoint."
+    },
+    {
+      "id": "re-teach-revoke",
+      "records": [
+        "M-01",
+        "M-04",
+        "F-01"
+      ],
+      "invariant": "Same text with new M-04 is distinct; reject revoked generations and never apply a synced workflow."
+    },
+    {
+      "id": "throughput",
+      "records": [
+        "T-03",
+        "T-04"
+      ],
+      "minimumTurns": 260,
+      "minimumFences": 5100,
+      "invariant": "No silent cap, replay loss or indefinite starvation."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+# Requests her screen and the wake card still take differently: words | screen | card.
+# Route labels miss replies and handoffs. See parity-review.md for evidence and open gaps.
+# Written by test/haley_parity_test.dart with HALEY_WRITE=1. This list may only get shorter.
+reply saying sounds good | message_missing | said
+send Sam my location | said | talk
+send a voice message to Sam | said | talk
+type the verification code | otp_type | said
+enter my 2fa code | otp_type | said
+tap send | said | talk
+click the first result | said | talk
+select the second one | said | talk
+open settings | app control | said
+close this app | said | talk
+launch netflix | said | talk
+make a wallpaper | said | talk
+set this as my wallpaper | said | talk
+start recording | media_studio | said
+record a voice memo | media_studio | said
+stop recording | media_studio | com.privateagent/accessibility.isMacroRecording + haley/studio_bridge.ask
+start recording audio | media_studio | said
+open my resume | app control | said
+restore my backup | app control | said
+open the code scratchpad | haley/code_scratchpad.available | scratchpad_open
+go back to the last version | said | talk
+turn on the coffee maker | said | talk
+turned off the lights | said | talk
+send this to my computer | said | talk
+copy this to my laptop | said | talk
+search my memory for the wifi password | app control | said
+show my memories | app control | said
+back up my memories | app control | said
+stop listening | said | talk
+start listening | said | talk
+open settings in haley | app control | said
+open your settings | app control | said
+switch to the bigger model | said | talk
+thank you | com.privateagent/speech.stopListening | talk
+go to sleep | com.privateagent/speech.stopListening | talk
+show my permissions | app control | said
+read my messages then play some music | media_control | talk
+reed my messages | said | talk
+start recording | media_studio | said
+open the compass | app control | said
+turn on the level | app control | said

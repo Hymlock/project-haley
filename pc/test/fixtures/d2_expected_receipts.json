@@ -1,0 +1,96 @@
+{
+  "pair-denied": {
+    "phase": "quarantined",
+    "present": [],
+    "absent": [
+      "M-01",
+      "M-02",
+      "T-01",
+      "F-01"
+    ],
+    "ready": false
+  },
+  "edit-then-delete": {
+    "phase": "reconciled",
+    "present": [
+      "M-02",
+      "T-03",
+      "T-04"
+    ],
+    "absent": [
+      "M-01"
+    ],
+    "ready": true
+  },
+  "delete-then-edit": {
+    "phase": "reconciled",
+    "present": [
+      "M-02"
+    ],
+    "absent": [
+      "M-01"
+    ],
+    "ready": true
+  },
+  "offline-field-merge": {
+    "phase": "reconciled",
+    "present": [
+      "P-01",
+      "S-01",
+      "S-02",
+      "T-03",
+      "T-04"
+    ],
+    "absent": [],
+    "ready": true
+  },
+  "one-old-backup": {
+    "phase": "reconciled",
+    "present": [
+      "M-02",
+      "M-03"
+    ],
+    "absent": [
+      "M-01"
+    ],
+    "ready": true
+  },
+  "two-old-backups": {
+    "phase": "quarantined",
+    "present": [],
+    "absent": [
+      "M-01"
+    ],
+    "ready": false
+  },
+  "interrupt-catch-up": {
+    "phase": "catching-up",
+    "present": [],
+    "absent": [
+      "M-01"
+    ],
+    "ready": false
+  },
+  "re-teach-revoke": {
+    "phase": "reconciled",
+    "present": [
+      "M-04",
+      "F-01"
+    ],
+    "absent": [
+      "M-01"
+    ],
+    "ready": true
+  },
+  "throughput": {
+    "phase": "reconciled",
+    "present": [
+      "T-03",
+      "T-04"
+    ],
+    "absent": [],
+    "ready": true,
+    "minimumTurns": 260,
+    "minimumFences": 5100
+  }
+}

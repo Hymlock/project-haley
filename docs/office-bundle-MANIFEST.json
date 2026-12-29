@@ -1,0 +1,169 @@
+{
+ "abis": {
+  "arm64-v8a": {
+   "abi": "arm64-v8a",
+   "assets_files": 5339,
+   "assets_list_sha256": "b263805651672e85e261808509ccf477c9037d4c27bf7a6a0dd83ffdfbcd2229",
+   "engine_source": "CollaboraOnline monorepo tag cp-26.04.6-4 commit be92144d0a4c68008152345708016caae83c8cc4",
+   "libs": {
+    "jniLibs/arm64-v8a/libandroidapp.so": [
+     7538656,
+     "5ef32b4fff9dbe4e86f9456ffe5dd042ac7b6a39ab1c8323a9b785e0dbf65b68"
+    ],
+    "jniLibs/arm64-v8a/libc++_shared.so": [
+     1374336,
+     "c4c2fe5cbcb1fba0003a31fc7ab29a9bb12df6cc187ec45a806462540e83d93b"
+    ],
+    "jniLibs/arm64-v8a/libfreebl3.so": [
+     1337024,
+     "5654c0689f245793aa070272a0eda58e1ff8e2e58abbb7bfb6204fce86ff5c46"
+    ],
+    "jniLibs/arm64-v8a/liblo-native-code.so": [
+     162719024,
+     "5a9773195ef1588bdd1f42f060cb31f06f618e19670952c3c66a437969aca60d"
+    ],
+    "jniLibs/arm64-v8a/libnspr4.so": [
+     349000,
+     "2fe730285a4a196eca91325902ca21660855aa3b8cec478265e7ff64eb975c8e"
+    ],
+    "jniLibs/arm64-v8a/libnss3.so": [
+     1630440,
+     "be8a1f09859a2fee27af002443dee3a5b2fa3dd9e288192b43b69172fc397562"
+    ],
+    "jniLibs/arm64-v8a/libnssckbi.so": [
+     492672,
+     "1a14f738366688e93550c1fec5761636463f7bab95e847045282f78aa6c646bb"
+    ],
+    "jniLibs/arm64-v8a/libnssdbm3.so": [
+     198048,
+     "7fe093e427b69cc8d02ea5d7257c1e1f8f9fb1df8cc7589463b9f1eac1966359"
+    ],
+    "jniLibs/arm64-v8a/libnssutil3.so": [
+     239704,
+     "ad36744810c6135ee9a32443f3e393e5a3f3bd66f4384075430aa1169e283c0a"
+    ],
+    "jniLibs/arm64-v8a/liboopdf.so": [
+     3634184,
+     "ac31363e0b11d041dd130beedae5aec7475d0df342e8415077d8fd0a16c77755"
+    ],
+    "jniLibs/arm64-v8a/libpdfium.so": [
+     6573320,
+     "e6b7257b3905152dab64c79f7a4a570693e11ccb740e92e4d3b89c28df6fcbbb"
+    ],
+    "jniLibs/arm64-v8a/libplc4.so": [
+     22904,
+     "747b5c451d5023eb48b5b6779bb0fc37e47a8d18f33a52dcfc44d92edacc932c"
+    ],
+    "jniLibs/arm64-v8a/libplds4.so": [
+     14520,
+     "139d214a99092d6c8f734de6ca5028fa128ac394718f4601674b13821bf67d82"
+    ],
+    "jniLibs/arm64-v8a/libsmime3.so": [
+     237696,
+     "7b6069acd8d8877fab4cee76016e7ca575300a12177746e1d8f51c74611261a0"
+    ],
+    "jniLibs/arm64-v8a/libsoftokn3.so": [
+     469176,
+     "76f641a19ede586247d946f0b17ef17ccb49c33bde52bf8c481bb4c43aa9b00a"
+    ],
+    "jniLibs/arm64-v8a/libsqlite3.so": [
+     1243160,
+     "4abdaa72e7db1bd77f1da6d928fa52ca6cf1e8283898ce94734ae514416d8510"
+    ],
+    "jniLibs/arm64-v8a/libssl3.so": [
+     675784,
+     "e4886538896b7ce51f4fbf880adb6123bb414bf2a21688ec4ba2584276e32f8a"
+    ]
+   },
+   "oopdf": "android/haley-office/src/main/cpp-reference, NDK 28.2.13676358, android-26, Release",
+   "pdfium": "bblanchon/pdfium-binaries chromium/8100 pdfium-android-arm64.tgz",
+   "private_manifest_sha256": "06f7354ffbefa0018e1a2bfce9f7a5fde4ce3d93d9f47cfff3683485406c81b6",
+   "recipe": "office-source/recipe (Libreon v1.0.1 native/lok scripts with Haley's changes; see BUILD-OFFICE.md)"
+  },
+  "armeabi-v7a": {
+   "abi": "armeabi-v7a",
+   "assets_files": 5339,
+   "assets_list_sha256": "a449798d0dc5b7023d152bc8a0c282bfe65a46c5b6ddd7eb4c8460da3998fa84",
+   "engine_patches": [
+    "arm-bridge-callvirtual.patch",
+    "arm-bridge-cxa-exception.patch"
+   ],
+   "engine_source": "CollaboraOnline monorepo tag cp-26.04.6-4 commit be92144d0a4c68008152345708016caae83c8cc4",
+   "libs": {
+    "jniLibs/armeabi-v7a/libandroidapp.so": [
+     5566656,
+     "635e45004216c931b51ce275e3411f9a40149fe66abf6b6d889c7d2ce407bf1f"
+    ],
+    "jniLibs/armeabi-v7a/libc++_shared.so": [
+     963028,
+     "af383654daf4cf0829615460419a180f84edd9d8bf51aa0f81ed0db811bf8491"
+    ],
+    "jniLibs/armeabi-v7a/libfreebl3.so": [
+     979840,
+     "3acdd1e79437767c48dd8af590c1a2c306ff372e110d36961db0f958e41d1790"
+    ],
+    "jniLibs/armeabi-v7a/liblo-native-code.so": [
+     120611512,
+     "fb7b099ab6ccf5b906866a1168e0096c9320da211f5b2eb3cb34638ba1911ef9"
+    ],
+    "jniLibs/armeabi-v7a/libnspr4.so": [
+     208388,
+     "4af077300c9065014eb733044c3f1d8992023e2d58a381a02827e4f985b9ad91"
+    ],
+    "jniLibs/armeabi-v7a/libnss3.so": [
+     978120,
+     "9087f5b658e570ec9dc705e0ac8eb715a5dd539d5758eb541f5af0da90537587"
+    ],
+    "jniLibs/armeabi-v7a/libnssckbi.so": [
+     352800,
+     "499c114549cad69a568e222fb1d30d74e5eca796e0e3601e5460ebe699ddacd1"
+    ],
+    "jniLibs/armeabi-v7a/libnssdbm3.so": [
+     106676,
+     "d8135e28e8dc81989ddb70eb73de173627740b322e21f9be3c0b56fcb6db54e3"
+    ],
+    "jniLibs/armeabi-v7a/libnssutil3.so": [
+     149064,
+     "eb6a50576c0370088ba2c2cbe33168df4ae4719b870f54d9ff6a81fcb0e571ad"
+    ],
+    "jniLibs/armeabi-v7a/liboopdf.so": [
+     2918356,
+     "0357ca55a73b0c1009f8c40b5227730d37404bf037f2762d421a94ed8c462073"
+    ],
+    "jniLibs/armeabi-v7a/libpdfium.so": [
+     4313824,
+     "b763c1240904dd55b9b3fb40addc720d3d4540a0619665c9384cf6a5a0ea5f0f"
+    ],
+    "jniLibs/armeabi-v7a/libplc4.so": [
+     13040,
+     "da20235263fe19bf14124e561fb56cf9bdbee2e50b277cc5bd6cc4aa0a3a7101"
+    ],
+    "jniLibs/armeabi-v7a/libplds4.so": [
+     8444,
+     "da08a6d68a7b972c7190c3c40a99a89b4d780066097cdb641c9f002685dc20f0"
+    ],
+    "jniLibs/armeabi-v7a/libsmime3.so": [
+     136296,
+     "e8c0c94cf79dc9445c54bd1e3d2ba7234493675979c72e626edbf917c0a5820a"
+    ],
+    "jniLibs/armeabi-v7a/libsoftokn3.so": [
+     266096,
+     "5b6616c4d467d9b56ca57981b87723187914d7dbcb35eea4436a47d9763decd6"
+    ],
+    "jniLibs/armeabi-v7a/libsqlite3.so": [
+     700396,
+     "f16a5e4b9140e26135508495e3fcb2161f4d33a1d5e2969d8d25f93e68bc3c1b"
+    ],
+    "jniLibs/armeabi-v7a/libssl3.so": [
+     439884,
+     "45ba559aa0282fa447c610b035036c557d06580f0ea656eef1be162a93eaee82"
+    ]
+   },
+   "oopdf": "android/haley-office/src/main/cpp-reference, NDK 28.2.13676358, android-26, Release",
+   "pdfium": "bblanchon/pdfium-binaries chromium/8100 pdfium-android-arm.tgz",
+   "private_manifest_sha256": "f9b663c64fc9b43a1f3f756e1cc903d83020565c0fffbaa853fdbe83d0fd6262",
+   "recipe": "office-build (Libreon v1.0.1 native/lok scripts + Haley changes, README.md; ARMv7 bridge supplement)"
+  }
+ },
+ "note": "Haley Office bundle manifests, one per ABI, as staged for the 0.1.0-dev builds. Each lists the 17 native libraries (bytes, SHA-256) checked by android/haley-office/build.gradle.kts. Recipe paths are relative to the Office source archive; private_manifest_sha256 is the hash of the staged MANIFEST.json before this public copy. ARMv7 adds two recorded bridge patches; its actual rebuilt native and asset hash ledger is in the corresponding-source archive."
+}

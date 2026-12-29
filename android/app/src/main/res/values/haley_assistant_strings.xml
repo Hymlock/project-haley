@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="haley_assistant_service_name">Haley</string>
+    <string name="haley_assistant_open_prompt">Haley is ready to open.</string>
+    <string name="haley_assistant_open">Open Haley</string>
+    <string name="haley_assistant_unlock">Unlock your phone to open Haley.</string>
+    <string name="haley_assistant_open_error">Could not open Haley. Try opening the app yourself.</string>
+</resources>

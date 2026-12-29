@@ -1,0 +1,16 @@
+# Exported components reviewed for release (security sweep). name  guarding-permission ("-" = none)
+# A change here needs a reason in the commit and a second review.
+.MainActivity -  # launcher; takes no data it acts on without the owner
+.HaleyShareFilesActivity -  # share target: files are staged, nothing runs until the owner asks
+com.local.haley.agent.HaleyWritingToolsActivity -  # PROCESS_TEXT: text is shown back, never sent
+com.privateagent.private_agent.AgentAccessibilityService android.permission.BIND_ACCESSIBILITY_SERVICE
+com.privateagent.private_agent.InboxNotificationListenerService android.permission.BIND_NOTIFICATION_LISTENER_SERVICE
+rikka.shizuku.ShizukuProvider android.permission.INTERACT_ACROSS_USERS_FULL
+com.local.haley.agent.HaleyAssistantService android.permission.BIND_VOICE_INTERACTION
+com.local.haley.agent.HaleyAssistantSessionService android.permission.BIND_VOICE_INTERACTION
+com.local.haley.agent.HaleyAssistantRecognitionService android.permission.BIND_SPEECH_RECOGNITION_SERVICE
+com.local.haley.agent.HaleyListenTile android.permission.BIND_QUICK_SETTINGS_TILE
+.HaleyReturnActivity -  # HTTPS sign-in return. Require a live one-use state before resuming the screen.
+.HealthPermissionUsage android.permission.START_VIEW_PERMISSION_USAGE  # System health usage alias to the static rationale only.
+com.local.haley.agent.HaleyHealthNotice -  # Public Health Connect rationale. No reading, grant, import or forwarded input.
+com.local.haley.agent.HaleyCircleTile android.permission.BIND_QUICK_SETTINGS_TILE  # System tile, unlock before fixed private command.

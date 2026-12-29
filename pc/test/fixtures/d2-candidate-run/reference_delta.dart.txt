@@ -1,0 +1,188 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crdt/crdt.dart' as crdt;
+import 'package:crdt/map_crdt.dart';
+import 'package:crdt_lf/crdt_lf.dart' as lf;
+
+const turns = 20000;
+String id(int i) => 'fixture-${i.toString().padLeft(6, '0')}';
+String pointer(int i) => 'opaque-${i.toString().padLeft(6, '0')}';
+void require(bool okay, String detail) {
+  if (!okay) throw StateError(detail);
+}
+
+void check(Map<String, dynamic> state, int count) {
+  require(state.length == count, 'unexpected merged record count');
+  for (var i = 0; i < count; i++) {
+    require(state[id(i)] == pointer(i), 'reference mismatch');
+  }
+}
+
+lf.CRDTDocument peer(int n) => lf.CRDTDocument(
+  peerId: lf.PeerId.parse(
+    '45ee6b65-b393-40b7-9755-${n.toString().padLeft(12, '0')}',
+  ),
+);
+
+Future<Map<String, int>> simple() async {
+  final from = MapCrdt(['shared']);
+  final to = MapCrdt(['shared']);
+  final time = Stopwatch()..start();
+  for (var i = 0; i < turns; i++) {
+    await from.put('shared', id(i), pointer(i), false);
+  }
+  final filled = time.elapsedMilliseconds;
+  final snapshot = utf8.encode(jsonEncode(from.getChangeset()));
+  final since = from.getLastModified();
+  final packed = time.elapsedMilliseconds;
+  await to.merge(
+    crdt.parseCrdtChangeset(
+      jsonDecode(utf8.decode(snapshot)) as Map<String, dynamic>,
+    ),
+  );
+  check(to.getMap('shared'), turns);
+  final initialMerged = time.elapsedMilliseconds;
+  await from.put('shared', id(turns), pointer(turns), false);
+  final delta = utf8.encode(
+    jsonEncode(from.getChangeset(modifiedAfter: since)),
+  );
+  await to.merge(
+    crdt.parseCrdtChangeset(
+      jsonDecode(utf8.decode(delta)) as Map<String, dynamic>,
+    ),
+  );
+  check(to.getMap('shared'), turns + 1);
+  return {
+    'initialBytes': snapshot.length,
+    'oneReferenceBytes': delta.length,
+    'seedMs': filled,
+    'encodeMs': packed - filled,
+    'mergeAndCheckMs': initialMerged - packed,
+    'appendAndCheckMs': time.elapsedMilliseconds - initialMerged,
+  };
+}
+
+Map<String, int> localFirst() {
+  final from = peer(1), to = peer(2);
+  final a = lf.CRDTMapHandler<String>(
+    from,
+    'shared',
+    handlerType: 'haley_synthetic',
+  );
+  final b = lf.CRDTMapHandler<String>(
+    to,
+    'shared',
+    handlerType: 'haley_synthetic',
+  );
+  final time = Stopwatch()..start();
+  for (var i = 0; i < turns; i++) {
+    a.set(id(i), pointer(i));
+  }
+  final filled = time.elapsedMilliseconds;
+  final snapshot = from.binaryExportChanges();
+  final since = Set<lf.OperationId>.of(from.version);
+  final packed = time.elapsedMilliseconds;
+  to.binaryImportChanges(Uint8List.fromList(snapshot));
+  check(b.value, turns);
+  final initialMerged = time.elapsedMilliseconds;
+  a.set(id(turns), pointer(turns));
+  final delta = from.binaryExportChanges(from: since);
+  to.binaryImportChanges(Uint8List.fromList(delta));
+  check(b.value, turns + 1);
+  return {
+    'initialBytes': snapshot.length,
+    'oneReferenceBytes': delta.length,
+    'seedMs': filled,
+    'encodeMs': packed - filled,
+    'mergeAndCheckMs': initialMerged - packed,
+    'appendAndCheckMs': time.elapsedMilliseconds - initialMerged,
+  };
+}
+
+const perPage = 256;
+const byteLimit = 65536;
+
+Future<Map<String, int>> pagedSimple() async {
+  final a = MapCrdt(['shared']);
+  final b = MapCrdt(['shared']);
+  var pages = 0, largest = 0, total = 0;
+  for (var start = 0; start < turns; start += perPage) {
+    final since = pages == 0 ? null : a.getLastModified();
+    final end = (start + perPage).clamp(0, turns);
+    for (var i = start; i < end; i++) {
+      await a.put('shared', id(i), pointer(i), false);
+    }
+    final bytes = utf8.encode(jsonEncode(a.getChangeset(modifiedAfter: since)));
+    require(bytes.length <= byteLimit, 'crdt page over cap');
+    final parsed = crdt.parseCrdtChangeset(
+      jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
+    );
+    await b.merge(parsed);
+    require(b.getMap('shared').length == end, 'crdt page did not fully apply');
+    if (pages == 1) {
+      await b.merge(parsed);
+      require(b.getMap('shared').length == end, 'crdt duplicate grew state');
+    }
+    pages++;
+    total += bytes.length;
+    if (bytes.length > largest) largest = bytes.length;
+  }
+  check(b.getMap('shared'), turns);
+  return {'pages': pages, 'largestPage': largest, 'totalBytes': total};
+}
+
+Map<String, int> pagedLocalFirst() {
+  final from = peer(1), to = peer(2);
+  final a = lf.CRDTMapHandler<String>(
+    from,
+    'shared',
+    handlerType: 'haley_synthetic',
+  );
+  final b = lf.CRDTMapHandler<String>(
+    to,
+    'shared',
+    handlerType: 'haley_synthetic',
+  );
+  var pages = 0, largest = 0, total = 0;
+  for (var start = 0; start < turns; start += perPage) {
+    final since = pages == 0 ? null : Set<lf.OperationId>.of(from.version);
+    final end = (start + perPage).clamp(0, turns);
+    for (var i = start; i < end; i++) {
+      a.set(id(i), pointer(i));
+    }
+    final bytes = from.binaryExportChanges(from: since);
+    require(bytes.length <= byteLimit, 'crdt_lf page over cap');
+    to.binaryImportChanges(Uint8List.fromList(bytes));
+    require(b.value.length == end, 'crdt_lf page did not fully apply');
+    if (pages == 1) {
+      to.binaryImportChanges(Uint8List.fromList(bytes));
+      require(b.value.length == end, 'crdt_lf duplicate grew state');
+    }
+    pages++;
+    total += bytes.length;
+    if (bytes.length > largest) largest = bytes.length;
+  }
+  check(b.value, turns);
+  return {'pages': pages, 'largestPage': largest, 'totalBytes': total};
+}
+
+Future<void> main(List<String> args) async {
+  final engine = args.first;
+  final paged = args.length == 2 && args.last == "--paged";
+  final timer = Stopwatch()..start();
+  final result = switch (engine) {
+    'crdt' => paged ? await pagedSimple() : await simple(),
+    'crdt_lf' => paged ? pagedLocalFirst() : localFirst(),
+    _ => throw ArgumentError('choose exact baseline'),
+  };
+  stdout.writeln(
+    jsonEncode({
+      'engine': engine,
+      'references': turns,
+      ...result,
+      'fixtureMs': timer.elapsedMilliseconds,
+    }),
+  );
+}

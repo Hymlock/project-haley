@@ -1,0 +1,227 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:crdt/crdt.dart' as crdt;
+import 'package:crdt/map_crdt.dart';
+import 'package:crdt_lf/crdt_lf.dart' as lf;
+
+void require(bool condition, String reason) {
+  if (!condition) throw StateError(reason);
+}
+
+const left = {'tone': 'companion', 'humor': 'subtle'};
+const right = {'tone': 'executive', 'formality': 'formal'};
+const allowed = {
+  'tone': {'jarvis', 'companion', 'cyberpunk', 'executive'},
+  'humor': {'none', 'subtle', 'high'},
+  'formality': {'casual', 'balanced', 'formal'},
+};
+Map<String, String> applyTestProjection(
+  Map<String, dynamic> input,
+  Map<String, String> previous,
+) {
+  return {
+    ...previous,
+    for (final entry in input.entries)
+      if (allowed[entry.key]?.contains(entry.value) == true)
+        entry.key: entry.value as String,
+  };
+}
+
+void check(Map<String, dynamic> first, Map<String, dynamic> second) {
+  require(first.length == 3 && second.length == 3, 'lost a field');
+  for (final key in allowed.keys) {
+    require(first[key] == second[key], 'import order changed outcome');
+  }
+  require(first['humor'] == 'subtle', 'left-only change lost');
+  require(first['formality'] == 'formal', 'right-only change lost');
+  require({'companion', 'executive'}.contains(first['tone']), 'tone missing');
+  final projected = applyTestProjection({
+    'tone': 'unrecognized-future-tone',
+    'mic': 'on',
+    'provider': 'online',
+  }, applyTestProjection(first, {}));
+  require(
+    projected.length == 3 && projected['tone'] == first['tone'],
+    'unrecognized preference replaced an existing choice',
+  );
+  require(
+    !projected.containsKey('mic') && !projected.containsKey('provider'),
+    'device-local setting passed',
+  );
+}
+
+Future<void> simple() async {
+  final a = MapCrdt(['prefs']), b = MapCrdt(['prefs']);
+  for (final e in left.entries) {
+    await a.put('prefs', e.key, e.value, false);
+  }
+  for (final e in right.entries) {
+    await b.put('prefs', e.key, e.value, false);
+  }
+  String export(MapCrdt node) => jsonEncode(node.getChangeset());
+  Future<Map<String, dynamic>> merge(String one, String two) async {
+    final dst = MapCrdt(['prefs']);
+    for (final s in [one, two, two]) {
+      await dst.merge(
+        crdt.parseCrdtChangeset(jsonDecode(s) as Map<String, dynamic>),
+      );
+    }
+    return dst.getMap('prefs');
+  }
+
+  final aa = export(a), bb = export(b);
+  check(await merge(aa, bb), await merge(bb, aa));
+}
+
+void localFirst() {
+  lf.CRDTDocument doc(int id) => lf.CRDTDocument(
+    peerId: lf.PeerId.parse(
+      '45ee6b65-b393-40b7-9755-${id.toString().padLeft(12, '0')}',
+    ),
+  );
+  lf.CRDTMapHandler<String> prefs(lf.CRDTDocument d) =>
+      lf.CRDTMapHandler<String>(d, 'prefs', handlerType: 'haley_synthetic');
+  final a = doc(1), b = doc(2);
+  final ap = prefs(a), bp = prefs(b);
+  for (final e in left.entries) {
+    ap.set(e.key, e.value);
+  }
+  for (final e in right.entries) {
+    bp.set(e.key, e.value);
+  }
+  final aa = a.binaryExportChanges(), bb = b.binaryExportChanges();
+  final c = doc(3), d = doc(4);
+  final cp = prefs(c), dp = prefs(d);
+  for (final bytes in [aa, bb, bb]) {
+    c.binaryImportChanges(bytes);
+  }
+  for (final bytes in [bb, aa, aa]) {
+    d.binaryImportChanges(bytes);
+  }
+  check(cp.value, dp.value);
+}
+
+Future<void> explicitDefaultSimple() async {
+  final phone = MapCrdt(['prefs']), pc = MapCrdt(['prefs']);
+  require(pc.getMap('prefs').isEmpty, 'display defaults must not create rows');
+  await phone.put('prefs', 'tone', 'companion', false);
+  final older = phone.getChangeset();
+  await pc.merge(older);
+  await pc.put('prefs', 'humor', 'high', false);
+  await phone.put('prefs', 'tone', 'jarvis', false);
+  final phoneReset = phone.getChangeset(), pcEdit = pc.getChangeset();
+  for (final order in [
+    [phoneReset, pcEdit],
+    [pcEdit, phoneReset],
+  ]) {
+    final fresh = MapCrdt(['prefs']);
+    for (final snapshot in [...order, older]) {
+      await fresh.merge(snapshot);
+    }
+    checkExplicitDefault(fresh.getMap('prefs'));
+  }
+}
+
+void explicitDefaultLocalFirst() {
+  lf.CRDTDocument doc(int id) => lf.CRDTDocument(
+    peerId: lf.PeerId.parse(
+      '45ee6b65-b393-40b7-9755-${id.toString().padLeft(12, '0')}',
+    ),
+  );
+  lf.CRDTMapHandler<String> prefs(lf.CRDTDocument d) =>
+      lf.CRDTMapHandler<String>(d, 'prefs', handlerType: 'haley_synthetic');
+  final phone = doc(11), pc = doc(12);
+  final phonePrefs = prefs(phone), pcPrefs = prefs(pc);
+  require(pcPrefs.value.isEmpty, 'display defaults must not create rows');
+  phonePrefs.set('tone', 'companion');
+  final older = phone.binaryExportChanges();
+  pc.binaryImportChanges(older);
+  pcPrefs.set('humor', 'high');
+  phonePrefs.set('tone', 'jarvis');
+  final phoneReset = phone.binaryExportChanges(),
+      pcEdit = pc.binaryExportChanges();
+  for (final (i, order) in [
+    [phoneReset, pcEdit],
+    [pcEdit, phoneReset],
+  ].indexed) {
+    final fresh = doc(13 + i);
+    final visible = prefs(fresh);
+    for (final snapshot in [...order, older]) {
+      fresh.binaryImportChanges(snapshot);
+    }
+    checkExplicitDefault(visible.value);
+  }
+}
+
+void checkExplicitDefault(Map<String, dynamic> rows) {
+  require(rows.length == 2, 'implicit default must not be written');
+  require(rows['tone'] == 'jarvis', 'explicit default was lost');
+  require(rows['humor'] == 'high', 'offline humor edit was lost');
+}
+
+Future<void> diskReplay(String mode, File receipt) async {
+  lf.CRDTDocument doc(int id) => lf.CRDTDocument(
+    peerId: lf.PeerId.parse(
+      '45ee6b65-b393-40b7-9755-${id.toString().padLeft(12, '0')}',
+    ),
+  );
+  lf.CRDTMapHandler<String> prefs(lf.CRDTDocument d) =>
+      lf.CRDTMapHandler<String>(d, 'prefs', handlerType: 'haley_synthetic');
+  if (mode == 'seed') {
+    final ca = MapCrdt(['prefs']);
+    await ca.put('prefs', 'tone', 'companion', false);
+    final cOld = jsonEncode(ca.getChangeset());
+    await ca.put('prefs', 'tone', 'jarvis', false);
+    await ca.put('prefs', 'humor', 'high', false);
+    final la = doc(21), a = prefs(la);
+    a.set('tone', 'companion');
+    final lOld = base64Encode(la.binaryExportChanges());
+    a.set('tone', 'jarvis');
+    a.set('humor', 'high');
+    await receipt.writeAsString(
+      jsonEncode({
+        'crdtOlder': cOld,
+        'crdtCurrent': jsonEncode(ca.getChangeset()),
+        'lfOlder': lOld,
+        'lfCurrent': base64Encode(la.binaryExportChanges()),
+      }),
+      flush: true,
+    );
+    print('Wrote synthetic current and stale snapshots; pid=$pid');
+    return;
+  }
+  require(mode == 'resume', 'invalid synthetic stage');
+  final data = jsonDecode(await receipt.readAsString()) as Map;
+  final cb = MapCrdt(['prefs']);
+  for (final key in ['crdtCurrent', 'crdtOlder']) {
+    await cb.merge(
+      crdt.parseCrdtChangeset(
+        jsonDecode(data[key] as String) as Map<String, dynamic>,
+      ),
+    );
+  }
+  checkExplicitDefault(cb.getMap('prefs'));
+  final lb = doc(22), b = prefs(lb);
+  for (final key in ['lfCurrent', 'lfOlder']) {
+    lb.binaryImportChanges(base64Decode(data[key] as String));
+  }
+  checkExplicitDefault(b.value);
+  print(
+    'Both pinned engines restored explicit default; stale replay rejected; pid=$pid',
+  );
+}
+
+Future<void> main(List<String> args) async {
+  if (args.isNotEmpty) {
+    require(args.length == 2, "Pass stage and isolated synthetic receipt.");
+    await diskReplay(args[0], File(args[1]));
+    return;
+  }
+  await simple();
+  localFirst();
+  await explicitDefaultSimple();
+  explicitDefaultLocalFirst();
+  print(
+    'Passed both exact pinned engines: independent fields, order, replay, explicit default and test-only projection.',
+  );
+}

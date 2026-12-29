@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<!-- Haley coding workspace editor: CodeMirror 5 (MIT, see LICENSE), offline. -->
+<link rel="stylesheet" href="codemirror.css">
+<link rel="stylesheet" href="dialog.css">
+<link rel="stylesheet" href="material-darker.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #212121; }
+  .CodeMirror { height: 100%; font-size: 14px; }
+</style>
+<script src="codemirror.js"></script>
+<script src="xml.js"></script>
+<script src="javascript.js"></script>
+<script src="css.js"></script>
+<script src="htmlmixed.js"></script>
+<script src="searchcursor.js"></script>
+<script src="search.js"></script>
+<script src="dialog.js"></script>
+<script src="closebrackets.js"></script>
+<script src="closetag.js"></script>
+<script src="matchbrackets.js"></script>
+</head>
+<body>
+<script>
+  // Dart talks to this page through haleySet / haleyGet / haleyFind / haleyTheme,
+  // and hears about typing through the HaleyEditor channel (debounced).
+  var modes = { html: 'htmlmixed', htm: 'htmlmixed', css: 'css', js: 'javascript', mjs: 'javascript', json: { name: 'javascript', json: true } };
+  var cm = CodeMirror(document.body, {
+    lineNumbers: true, lineWrapping: true, matchBrackets: true, autoCloseBrackets: true,
+    autoCloseTags: true, theme: 'material-darker', indentUnit: 2, tabSize: 2,
+    inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false,
+    // Nothing can be typed until the file itself is shown (haleySet).
+    readOnly: 'nocursor'
+  });
+  var loading = false, timer = null;
+  cm.on('change', function () {
+    if (loading) return;
+    // The text goes to Haley at once, so closing right after typing never loses the last of it.
+    if (window.HaleyEditor) HaleyEditor.postMessage('text:' + cm.getValue());
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (window.HaleyEditor) HaleyEditor.postMessage('changed');
+    }, 400);
+  });
+  window.haleySet = function (name, text) {
+    loading = true;
+    var ext = (name.split('.').pop() || '').toLowerCase();
+    cm.setOption('mode', modes[ext] || null);
+    cm.setValue(text);
+    cm.clearHistory();
+    cm.setOption('readOnly', false);
+    loading = false;
+  };
+  // While another file is read in, nothing can be typed into the one still shown.
+  window.haleyLock = function () { cm.setOption('readOnly', 'nocursor'); };
+  window.haleyUnlock = function () { cm.setOption('readOnly', false); };
+  // A word the keyboard is still composing (underlined) fires no 'change' until the keyboard ends
+  // it: the page's own input and composition events say typing has begun (code view, Dec 29: "key"
+  // with no space after it was lost on X).
+  var field = cm.getInputField(), composing = false;
+  ['input', 'compositionstart', 'compositionupdate', 'beforeinput'].forEach(function (e) {
+    field.addEventListener(e, function () { if (!loading && window.HaleyEditor) HaleyEditor.postMessage('typing'); });
+  });
+  field.addEventListener('compositionstart', function () { composing = true; });
+  field.addEventListener('compositionend', function () { composing = false; });
+  // CodeMirror keeps its composing record, marked done, until it reads the page 80 ms after
+  // compositionend: a done one is no longer open (haleyEnd's 200 ms wait covers that read).
+  function open() { var c = cm.display.input.composing; return composing || !!(c && !c.done); }
+  // Taps in the text keep CodeMirror's own handling (its touchstart ends the word): on the phone
+  // that was right at human speed, where holding the tap back lost letters (device, Dec 29).
+  window.haleyGet = function () { return cm.getValue(); };
+  // Looking never ends the word: the text as the document has it, and whether a word is still open
+  // (then the shown text has more than this, and it counts as changed).
+  window.haleyPeek = function () { return JSON.stringify({ text: cm.getValue(), composing: open() }); };
+  // Before a save or a way out: a word still open is ended by the keyboard itself, by taking the
+  // focus away, and the text is read once the page's own compositionend has been handled. Ending it
+  // on the page alone left the keyboard writing at old places (cce61a39: "/title>" became
+  // "/tikeykeyhykeyh"). The keyboard closes; a tap brings it back.
+  window.haleyEnd = function (id) {
+    function done() {
+      // CodeMirror reads the page 80 ms after compositionend.
+      setTimeout(function () { if (window.HaleyEditor) HaleyEditor.postMessage('ended:' + id + ':' + cm.getValue()); }, 200);
+    }
+    if (!open()) { done(); return; }
+    var once = function () { field.removeEventListener('compositionend', once); done(); };
+    field.addEventListener('compositionend', once);
+    field.blur();
+  };
+  window.haleyFind = function () { cm.execCommand('find'); };
+  window.haleyLine = function (n) { cm.setCursor({ line: n - 1, ch: 0 }); cm.focus(); };
+  window.haleyTheme = function (dark) {
+    cm.setOption('theme', dark ? 'material-darker' : 'default');
+    document.body.style.background = dark ? '#212121' : '#ffffff';
+  };
+  if (window.HaleyEditor) HaleyEditor.postMessage('ready');
+</script>
+</body>
+</html>

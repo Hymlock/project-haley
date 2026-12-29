@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- INTERNET is no longer stripped from test builds (owner, Dec 6: online features are being
+       tested on the phone). Nothing connects until the owner turns on Online features:
+       HaleyOnlineGate refuses every connection while that switch is off. -->
+</manifest>

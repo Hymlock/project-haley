@@ -1,0 +1,624 @@
+# Haley coverage corpus: category|spoken request. Realistic phrasings from Google
+# Assistant/Gemini, Siri, Alexa and Bixby command lists, everyday phone tasks and
+# the owner's own wording, including speech-recognition slips. One per line.
+camera|open my camera and tell me what this is
+camera|open the camera and translate this for me
+camera|open my camera and take a picture
+camera|open my camera and start recording video
+camera|take a picture
+camera|take a photo
+camera|take a selfie
+camera|record a video
+camera|start recording video
+camera|stop recording video
+camera|what am I looking at
+camera|what is this
+camera|tell me what this is
+camera|translate this sign
+camera|read this label for me
+camera|what does this say
+camera|scan this document
+camera|scan this receipt
+camera|scan this QR code
+camera|use the front camera
+camera|switch to the back camera
+camera|take a picture in three seconds
+camera|describe what you see
+camera|what color is this
+camera|how many calories are in this
+camera|identify this plant
+camera|what kind of dog is this
+camera|is this food still good
+camera|look at this and tell me what's wrong
+camera|opened the camera
+camera|turn on the flash for the camera
+camera|zoom in on the camera
+camera|take a screenshot
+camera|take a picture of this page and read it to me
+calls|call mom
+calls|call 555 0100
+calls|call Sam on speaker
+calls|redial the last number
+calls|who called me
+calls|did I miss any calls
+calls|call back the last missed call
+calls|answer the call
+calls|hang up
+calls|decline the call
+calls|who is calling
+calls|put the call on speaker
+calls|mute the call
+calls|call my voicemail
+calls|block this number
+calls|show my call log
+calls|call the nearest pizza place
+calls|video call Sam
+calls|call Sam on WhatsApp
+calls|called mom
+messages|text Sam that I'm running late
+messages|send a message to mom saying I'm on my way
+messages|read my new messages
+messages|read my last text
+messages|reply saying sounds good
+messages|did Sam text me
+messages|any messages from Mum
+messages|send a WhatsApp message to Sam saying hi
+messages|send Sam my location
+messages|text my wife I love you
+messages|send an email to Bob about the meeting
+messages|check my email
+messages|any important emails
+messages|read my latest email
+messages|reply to that email saying thanks
+messages|what did I miss
+messages|catch me up
+messages|read my notifications
+messages|clear my notifications
+messages|reply to that notification saying on my way
+messages|texted Sam hello
+messages|send a voice message to Sam
+messages|share this with Sam
+messages|forward that message to Bob
+phone|turn on the flashlight
+phone|turn off the flashlight
+phone|flashlight on
+phone|how much battery do I have
+phone|what's my battery level
+phone|is my phone charging
+phone|turn up the volume
+phone|turn it down
+phone|louder
+phone|quieter
+phone|set the volume to 50 percent
+phone|mute
+phone|unmute
+phone|turn on do not disturb
+phone|turn off do not disturb
+phone|put my phone on vibrate
+phone|silence my phone
+phone|turn the ringer back on
+phone|turn on wifi
+phone|turn off bluetooth
+phone|turn on airplane mode
+phone|turn on my hotspot
+phone|turn on battery saver
+phone|set brightness to 40 percent
+phone|make the screen brighter
+phone|dim the screen
+phone|turn on dark mode
+phone|lock my phone
+phone|lock the screen
+phone|restart my phone
+phone|turn off my phone
+phone|go home
+phone|go back
+phone|show my recent apps
+phone|open quick settings
+phone|open the notification shade
+phone|how much storage do I have
+phone|what's using my storage
+phone|clear my cache
+phone|what's my phone number
+phone|where am I
+phone|what's my location
+phone|find my phone
+phone|turn on location
+phone|turn on auto rotate
+phone|what's on my clipboard
+phone|copy that
+phone|paste it here
+phone|type the verification code
+phone|enter my 2fa code
+phone|scroll down
+phone|scroll up
+phone|page down
+phone|page up
+phone|go to the top of the page
+phone|go to the end of the page
+phone|next page
+phone|previous page
+phone|scroll down three pages
+phone|tap send
+phone|click the first result
+phone|type hello world
+phone|select the second one
+phone|turn on nfc
+phone|what's my IP address
+phone|how much data have I used
+phone|turn on night light
+phone|turn up the brightness
+phone|turned off the flashlight
+phone|turn of the flash light
+apps|open youtube
+apps|open spotify
+apps|open settings
+apps|open the camera
+apps|open my calendar
+apps|open whatsapp
+apps|close this app
+apps|close all apps
+apps|open chrome and search for cats
+apps|open youtube and search for lofi music
+apps|uninstall this app
+apps|install instagram
+apps|update my apps
+apps|open google maps
+apps|open my gallery
+apps|open the calculator
+apps|open the clock
+apps|launch netflix
+apps|opened youtube
+apps|open you tube
+apps|open my photos
+apps|switch to the last app
+apps|open files
+apps|open the play store
+apps|force stop this app
+media|play some music
+media|play
+media|play my workout playlist
+media|play Bohemian Rhapsody
+media|play the next song
+media|skip this song
+media|previous song
+media|pause the music
+media|resume music
+media|stop the music
+media|what song is this
+media|what's playing
+media|shuffle my music
+media|repeat this song
+media|play a podcast
+media|play the news
+media|play music on spotify
+media|turn up the music
+media|play some jazz
+media|play relaxing sounds
+media|play white noise
+media|set a sleep timer for 30 minutes
+media|play my liked songs
+media|play something I like
+media|like this song
+media|cast this to the TV
+media|play the radio
+media|play an audiobook
+media|play the latest episode of my podcast
+media|stop playing in 20 minutes
+media|played the next song
+pictures|make a picture of a cat in space
+pictures|draw a dragon
+pictures|generate an image of a sunset over the sea
+pictures|show my pictures
+pictures|show the last picture you made
+pictures|make it brighter
+pictures|crop the picture to the left half
+pictures|rotate this photo
+pictures|make the picture black and white
+pictures|change the background to a beach
+pictures|remove the person from this photo
+pictures|make this picture look like a painting
+pictures|upscale this picture
+pictures|save the picture
+pictures|share the picture
+pictures|delete this picture
+pictures|zoom in
+pictures|next picture
+pictures|what's in this picture
+pictures|describe this photo
+pictures|find the photo of the red car
+pictures|find pictures of my dog
+pictures|show photos from last weekend
+pictures|make a QR code for my wifi
+pictures|read the QR code in this picture
+pictures|put these pictures side by side
+pictures|add text to this picture
+pictures|make a sticker from this
+pictures|make a wallpaper
+pictures|set this as my wallpaper
+pictures|blur the background
+pictures|make the picture square
+pictures|maker picture of a horse
+audio|make a sound of rain
+audio|make a song about my dog
+audio|make some music for studying
+audio|generate a ringtone
+audio|set this as my ringtone
+audio|set this as my notification sound
+audio|start recording
+audio|record a voice memo
+audio|stop recording
+audio|play my last recording
+audio|trim the recording
+audio|cut the first ten seconds
+audio|transcribe this recording
+audio|summarize my last recording
+audio|what were the action items from the meeting
+audio|turn the recording into notes
+audio|make the audio louder
+audio|convert this to mp3
+audio|join these two recordings
+audio|extract the audio from this video
+audio|fade out the song
+audio|speed up the video
+audio|record the meeting
+audio|start recording audio
+audio|recorded a voice note
+audio|read this out loud
+audio|read the screen to me
+audio|read this page aloud
+audio|read the document to me
+audio|stop reading
+audio|pause reading
+documents|open my resume
+documents|read this document
+documents|summarize this pdf
+documents|what does the pdf say
+documents|translate this document to Spanish
+documents|make a chart from this table
+documents|edit cell B7 to 500
+documents|change the date in the document to Friday
+documents|save it as a pdf
+documents|email this to bob@example.com
+documents|create a new spreadsheet
+documents|create a new document called notes
+documents|make a presentation about dogs
+documents|add a slide
+documents|what's the total of column C
+documents|sort the table by name
+documents|scan a document
+documents|list my documents
+documents|print this document
+documents|sign this pdf
+documents|fill out this form
+documents|convert this to word
+documents|merge these pdfs
+documents|compress this pdf
+documents|find the word invoice in this document
+documents|read the next page
+documents|go to page 5
+documents|opened my resume
+files|find the file about taxes
+files|search my files for invoice
+files|where is my resume
+files|what files did I download today
+files|make a new folder called taxes
+files|move this file to the taxes folder
+files|rename this file to receipts
+files|delete this file
+files|copy this file to the backup folder
+files|rename all these files with the date
+files|convert all these pictures to jpg
+files|zip these files
+files|unzip this file
+files|show my recent files
+files|what did I share with you
+files|read the pdf I shared
+files|clear the shared files
+files|back up my data
+files|restore my backup
+files|how big is this file
+files|open my downloads
+files|empty the trash
+files|free up space
+files|search my notes for the wifi password
+coding|write a python script that renames files
+coding|make me a website for my bakery
+coding|change the button color to blue
+coding|run my code
+coding|explain this code
+coding|fix the error
+coding|save the code
+coding|open the code scratchpad
+coding|undo that change
+coding|show me the preview
+coding|make the title bigger
+coding|add a contact form
+coding|commit this version
+coding|go back to the last version
+coding|what does this function do
+coding|write a function that sorts a list
+coding|build me a calculator app
+coding|make a game of snake
+coding|translate this code to javascript
+coding|open my project
+coding|right a python script
+smarthome|turn off the living room lights
+smarthome|turn on the kitchen lights
+smarthome|dim the bedroom lights to 30 percent
+smarthome|set the thermostat to 21
+smarthome|make it warmer
+smarthome|what's the temperature in the house
+smarthome|lock the front door
+smarthome|unlock the front door
+smarthome|is the front door locked
+smarthome|is the garage door open
+smarthome|close the garage door
+smarthome|open the blinds
+smarthome|close the curtains
+smarthome|turn on the fan
+smarthome|activate movie night
+smarthome|turn on the TV
+smarthome|pause the living room speaker
+smarthome|set the speaker volume to 40
+smarthome|start the vacuum
+smarthome|turn off all the lights
+smarthome|good night
+smarthome|i'm leaving
+smarthome|i'm home
+smarthome|turn on the porch light at sunset
+smarthome|what's the humidity
+smarthome|turn on the coffee maker
+smarthome|show the front door camera
+smarthome|turned off the lights
+smarthome|good by
+local|connect to my headphones
+local|connect to my car
+local|find my earbuds
+local|cast my screen to the TV
+local|send this to my computer
+local|open this on my PC
+local|print this
+local|connect to my smart watch
+local|pair a new bluetooth device
+local|what devices are connected
+local|share my screen
+local|copy this to my laptop
+memory|remember that my locker code is 4412
+memory|what's my locker code
+memory|forget my locker code
+memory|remember my wife's birthday is June 3rd
+memory|when is my wife's birthday
+memory|what do you know about me
+memory|forget everything about me
+memory|remember I parked on level 3
+memory|where did I park
+memory|search my memory for the wifi password
+memory|what did we talk about yesterday
+memory|remember this
+memory|note that the plumber comes Tuesday
+memory|edit my memory
+memory|show my memories
+memory|export my soul file
+memory|back up my memories
+memory|remembered my password
+planning|set an alarm for 7 am
+planning|wake me up at 6:30
+planning|set a timer for 10 minutes
+planning|cancel my timer
+planning|how much time is left on the timer
+planning|cancel my alarm
+planning|what alarms do I have
+planning|snooze
+planning|start a stopwatch
+planning|remind me to buy milk
+planning|remind me to call mom at 5
+planning|remind me to buy milk when I get to the store
+planning|remind me when I get home to take out the trash
+planning|remind me tomorrow morning to pay rent
+planning|remind me every Monday to water the plants
+planning|what are my reminders
+planning|add milk to my shopping list
+planning|what's on my shopping list
+planning|add a meeting tomorrow at 3
+planning|what's on my calendar today
+planning|what's my next appointment
+planning|cancel my 3pm meeting
+planning|move my dentist appointment to Friday
+planning|add buy eggs to my to do list
+planning|what's on my to do list
+planning|mark buy eggs as done
+planning|take a note
+planning|read my notes
+planning|good morning
+planning|give me my morning briefing
+planning|how's my day looking
+planning|what's the date
+planning|what time is it
+planning|what day is it
+planning|how many days until Christmas
+planning|what's 15 percent of 80
+planning|convert 5 miles to km
+planning|what's 23 times 47
+planning|flip a coin
+planning|roll a die
+planning|set an alarm for 7 every weekday
+planning|seven a.m. alarm
+planning|remind me in 20 minutes to check the oven
+planning|wake me up in 30 minutes
+routines|run my morning routine
+routines|good night routine
+routines|start my workout routine
+routines|record macro
+routines|teach you how to order coffee
+routines|run my order pizza skill
+routines|show my workflows
+routines|run the photo text workflow
+routines|make a workflow that saves my screenshots
+routines|when I get home turn on the lights
+routines|when my battery is low turn on battery saver
+routines|every morning at 7 read me the news
+routines|when I connect to my car play music
+routines|when I get a text from mom read it out
+routines|stop my routine
+routines|what routines do I have
+routines|repeat what you did last time
+web|search the web for best pizza near me
+web|google how tall is the eiffel tower
+web|what's the weather
+web|what's the weather tomorrow
+web|will it rain today
+web|what's the news
+web|what's the score of the game
+web|how is my commute
+web|how's the traffic
+web|navigate home
+web|directions to the airport
+web|how far is the airport
+web|find a coffee shop near me
+web|what's the stock price of Apple
+web|convert 100 dollars to euros
+web|who won the world cup
+web|what's on this page
+web|summarize this web page
+web|read this article
+web|download this file
+web|fill out this form for me
+web|look up flights to London
+web|book a table for two tonight
+web|order an uber
+web|track my package
+web|what time does the store close
+web|what's the weather like
+web|define serendipity
+web|what's a synonym for happy
+web|how do you spell necessary
+web|what does ubiquitous mean
+web|translate good morning to French
+web|how do you say thank you in Japanese
+haley|what can you do
+haley|help
+haley|repeat that
+haley|say that again
+haley|stop
+haley|cancel
+haley|never mind
+haley|be quiet
+haley|stop listening
+haley|start listening
+haley|change your voice
+haley|change the wake word
+haley|open settings in haley
+haley|open your settings
+haley|switch to the bigger model
+haley|which model are you using
+haley|pause the microphone
+haley|turn on online features
+chat|what's your name
+chat|who made you
+chat|tell me a joke
+chat|how are you
+chat|what's the meaning of life
+chat|thank you
+chat|good job
+haley|go to sleep
+haley|wake up
+haley|update yourself
+haley|show my permissions
+haley|turn on the floating bubble
+haley|show me the tools page
+haley|download a new model
+haley|delete the old model
+haley|how fast are you
+haley|are you listening
+haley|speak slower
+haley|talk faster
+haley|what did you say
+haley|stop talking
+multi|set a timer for 10 minutes and turn on the flashlight
+multi|turn off the lights and lock the front door
+multi|open my camera, take a picture and send it to Sam
+multi|take a picture and read it to me
+multi|read my messages then play some music
+multi|turn on do not disturb and set an alarm for 7
+asr|hey haley open the camra
+asr|haley take a pitcher
+asr|turn on the flash lite
+asr|play sum music
+asr|set a timmer for 5 minutes
+asr|whats the whether
+asr|open you tube
+asr|text mom im running late
+asr|turn of wifi
+asr|call mum
+asr|reed my messages
+asr|opened settings
+asr|good by haley
+asr|stop it
+asr|hayley what time is it
+asr|halo open spotify
+asr|turn the volume up please
+asr|can you turn on the lights
+asr|could you take a selfie
+asr|please set an alarm for six
+asr|um set a timer for ten minutes
+asr|uh what's the weather
+asr|okay play music
+asr|haley haley turn on the flashlight
+asr|take a picture please
+asr|open camera and recognize this
+asr|whats this
+asr|what is that
+asr|translate this
+asr|take picture
+asr|start recording
+asr|stop record
+asr|close camera
+phone|take a screenshot
+phone|screenshot this
+phone|take a screen shot please
+phone|screenshot this and send it to Sam
+phone|take a screenshot and read it to me
+phone|what's in this screenshot
+phone|share the screenshot
+asr|take a screen shot
+# Sensor suite (from the master list)
+sensors|which way is north
+sensors|open the compass
+sensors|what direction am I facing
+sensors|is this straight
+sensors|turn on the level
+sensors|how many steps have I taken today
+sensors|how far have I walked today
+sensors|turn on flip to silence
+sensors|turn on fall detection
+sensors|if I fall call my sister
+sensors|how bright is it in here
+sensors|what's the light level
+sensors|what's my altitude
+sensors|what's the air pressure
+sensors|is the weather changing
+sensors|how loud is it in here
+sensors|measure the noise level
+sensors|how hot is my phone
+sensors|what's the battery temperature
+sensors|where am I
+sensors|what's my address
+sensors|how fast am I going
+sensors|start a trip log
+sensors|stop the trip log
+sensors|remember where I parked
+sensors|take me back to my car
+sensors|remind me when I get home to take out the trash
+sensors|when I start driving turn on do not disturb
+sensors|when it gets dark turn on the porch light
+sensors|is my phone in my pocket
+sensors|check my fingerprint before unlocking the door
+sensors|what sensors does my phone have
+files|show my output history
+files|what did you make today
+files|show me the picture from yesterday
+files|show our conversation history
+files|delete that picture
+files|clear out my pictures folder
+files|delete everything older than a week
+files|delete all my songs older than a month
