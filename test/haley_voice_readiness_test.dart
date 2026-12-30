@@ -40,6 +40,10 @@ Map<Object?, Object?> ready() => {
   'micPrivacyToggle': 'stateNotReadable',
   'voiceBundle': 'present',
   'wakePhrase': 'Hey Haley',
+  'backgroundWake': 'listening',
+  'lockedWake': 'on',
+  'speechVolume': '8',
+  'speechVolumeMax': '15',
   'locked': 'unlocked',
 };
 
@@ -70,15 +74,59 @@ const away = [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycle
 const back = [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed];
 
 void main() {
+  group('guard: wake and hearing rows are read from the phone (lost Dec 4 to Dec 30)', () {
+    test('only the hardware chip may be fixed "can not be checked" text', () {
+      final items = VoiceReadiness.fromStatus(ready());
+      expect([for (final i in items) if (i.state == ReadinessState.notVerifiable) i.id], ['soundTrigger']);
+      for (final i in items) {
+        expect(i.detail, isNot(contains('not available or tested yet')), reason: i.id);
+      }
+    });
+
+    test('background wake follows the reported state, with a way to fix it', () {
+      ReadinessItem wake(String v) => item(VoiceReadiness.fromStatus(ready()..['backgroundWake'] = v), 'alwaysOn');
+      expect(wake('listening').state, ReadinessState.ready);
+      for (final v in ['paused', 'off', 'notRunning']) {
+        expect(wake(v).state, ReadinessState.needsAction, reason: v);
+        expect(wake(v).settings, SettingsTarget.wake, reason: v);
+      }
+      expect(wake('nonsense').state, ReadinessState.unknown);
+    });
+
+    test('wake while locked follows its switch and needs background wake listening', () {
+      ReadinessItem locked(Map<Object?, Object?> raw) => item(VoiceReadiness.fromStatus(raw), 'lockedWake');
+      expect(locked(ready()).state, ReadinessState.ready);
+      expect(locked(ready()..['lockedWake'] = 'off').state, ReadinessState.needsAction);
+      expect(locked(ready()..['lockedWake'] = 'off').settings, SettingsTarget.wake);
+      expect(locked(ready()..['backgroundWake'] = 'paused').state, ReadinessState.needsAction);
+    });
+
+    test('hearing follows media volume: zero needs action, unknown is not ready', () {
+      ReadinessItem hear(Map<Object?, Object?> raw) => item(VoiceReadiness.fromStatus(raw), 'audibility');
+      expect(hear(ready()).detail, contains('8 of 15'));
+      expect(hear(ready()..['speechVolume'] = '0').state, ReadinessState.needsAction);
+      expect(hear(ready()..['speechVolume'] = '0').settings, SettingsTarget.sound);
+      expect(hear(ready()..remove('speechVolume')).state, ReadinessState.unknown);
+    });
+
+    testWidgets('the page reads again while it stays open', (tester) async {
+      final port = FakePort(ready()..['backgroundWake'] = 'paused');
+      await show(tester, port);
+      expect(subtitle(tester, 'alwaysOn'), startsWith('Needs your action'));
+      port.state = ready();
+      await tester.pump(HaleyVoiceReadinessScreen.liveEvery);
+      await tester.pumpAndSettle();
+      expect(subtitle(tester, 'alwaysOn'), startsWith('Ready'));
+    });
+  });
+
   group('mapping', () {
     test('all reported ready, and the unverifiable items are always listed as such', () {
       final items = VoiceReadiness.fromStatus(ready());
-      for (final id in ['assistant', 'micPermission', 'micAvailable', 'voiceBundle', 'wakePhrase']) {
+      for (final id in ['assistant', 'micPermission', 'micAvailable', 'voiceBundle', 'wakePhrase', 'alwaysOn', 'lockedWake', 'audibility']) {
         expect(item(items, id).state, ReadinessState.ready, reason: id);
       }
-      for (final id in ['audibility', 'alwaysOn', 'lockedWake', 'soundTrigger']) {
-        expect(item(items, id).state, ReadinessState.notVerifiable, reason: id);
-      }
+      expect(item(items, 'soundTrigger').state, ReadinessState.notVerifiable);
       expect(item(items, 'wakePhrase').detail, contains('nothing was recorded'));
       expect(item(items, 'micAvailable').detail, contains('does not tell apps'));
     });
@@ -88,7 +136,7 @@ void main() {
         final items = VoiceReadiness.fromStatus(raw);
         expect(items.where((i) => i.state == ReadinessState.ready), isEmpty);
         expect(item(items, 'assistant').state, ReadinessState.unknown);
-        expect(items.where((i) => i.state == ReadinessState.notVerifiable).length, 4);
+        expect(items.where((i) => i.state == ReadinessState.notVerifiable).length, 1);
       }
     });
 
@@ -172,7 +220,7 @@ void main() {
   testWidgets('ready items and unverifiable items never offer a settings button', (tester) async {
     await show(tester, FakePort(ready()));
     expect(find.text('Open settings'), findsNothing);
-    expect(subtitle(tester, 'audibility'), contains('not whether you heard it'));
+    expect(subtitle(tester, 'audibility'), contains('cannot tell her whether you heard her'));
   });
 
   testWidgets('delayed read, then Haley goes to the background: the late answer is never shown', (tester) async {

@@ -1192,7 +1192,7 @@ class HaleySkillBook {
       id: 'plan.braindump', area: 'Planning', title: 'Split a brain dump into tasks',
       say: ['brain dump', 'I have a bunch of things to do'],
       cues: ['brain dump', 'bunch of things', 'multi task'],
-      route: SkillRoute.direct, via: 'Jarvis multiTaskDump intent',
+      route: SkillRoute.direct, via: 'queue card (HaleyMultiRequest)',
     ),
     HaleySkill(
       id: 'plan.finance', area: 'Planning', title: 'Track spending',

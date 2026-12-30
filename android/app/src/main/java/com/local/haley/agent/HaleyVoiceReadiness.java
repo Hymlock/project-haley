@@ -39,6 +39,17 @@ public final class HaleyVoiceReadiness {
         boolean voiceBundlePresent();
         String wakeLabel();
         boolean deviceLocked();
+        /** The owner's background wake choice (on unless turned off). */
+        boolean wakeOwnerOn();
+        /** Paused from the notification, the tile or by voice. */
+        boolean wakePaused();
+        /** The wake service is up and not stopped. */
+        boolean wakeRunning();
+        /** The owner's "Listen while locked" switch (screen off or locked). */
+        boolean lockedWakeOn();
+        /** Media volume Haley's replies play at, and its maximum; null when unreadable. */
+        Integer speechVolume();
+        Integer speechVolumeMax();
     }
 
     static final String CHANNEL = "com.local.haley/voice_readiness";
@@ -74,6 +85,19 @@ public final class HaleyVoiceReadiness {
         out.put("voiceBundle", p.voiceBundlePresent() ? "present" : "absent");
         String label = p.voiceBundlePresent() ? p.wakeLabel() : null;
         out.put("wakePhrase", label == null || label.isBlank() || label.length() > 100 ? "" : label);
+        // Real wake state (Dec 30: these rows were fixed text saying "not available" while the
+        // service was running on the owner's phone).
+        String wake;
+        if (!p.wakeOwnerOn()) wake = "off";
+        else if (p.wakePaused()) wake = "paused";
+        else wake = p.wakeRunning() ? "listening" : "notRunning";
+        out.put("backgroundWake", wake);
+        out.put("lockedWake", p.lockedWakeOn() ? "on" : "off");
+        Integer volume = p.speechVolume(), max = p.speechVolumeMax();
+        if (volume != null && max != null && max > 0) {
+            out.put("speechVolume", String.valueOf(Math.max(0, Math.min(volume, max))));
+            out.put("speechVolumeMax", String.valueOf(max));
+        }
         // Locked while reading: drop everything, label included.
         if (p.deviceLocked()) return lockedOnly();
         out.put("locked", "unlocked");
@@ -173,6 +197,21 @@ public final class HaleyVoiceReadiness {
             KeyguardManager keyguard = app.getSystemService(KeyguardManager.class);
             return keyguard == null || keyguard.isDeviceLocked();
         }
+
+        @Override public boolean wakeOwnerOn() { return HaleyBackgroundWakeService.ownerWantsOn(app); }
+        @Override public boolean wakePaused() { return HaleyBackgroundWakeService.paused(app); }
+        @Override public boolean wakeRunning() { return HaleyBackgroundWakeService.running(); }
+        @Override public boolean lockedWakeOn() { return HaleyBackgroundWakeService.lockedWake(app); }
+
+        @Override public Integer speechVolume() {
+            AudioManager audio = app.getSystemService(AudioManager.class);
+            return audio == null ? null : audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        }
+
+        @Override public Integer speechVolumeMax() {
+            AudioManager audio = app.getSystemService(AudioManager.class);
+            return audio == null ? null : audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        }
     }
 
     public static void register(Activity activity, BinaryMessenger messenger) {
@@ -219,6 +258,9 @@ public final class HaleyVoiceReadiness {
                     new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
                     new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
                 };
+                break;
+            case "sound":
+                choices = new Intent[] { new Intent(Settings.ACTION_SOUND_SETTINGS) };
                 break;
             case "appDetails":
                 choices = new Intent[] {

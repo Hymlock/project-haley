@@ -9,7 +9,14 @@ import 'package:flutter/services.dart';
 enum ReadinessState { ready, needsAction, unknown, unsupported, notVerifiable }
 
 /// A standard Settings screen the owner may open by tapping; never opened automatically.
-enum SettingsTarget { assistant, appDetails }
+enum SettingsTarget {
+  assistant,
+  appDetails,
+  /// Android's sound settings (media volume).
+  sound,
+  /// Haley's own Wake settings page (opened in the app, not by Android).
+  wake,
+}
 
 final class ReadinessItem {
   const ReadinessItem(this.id, this.title, this.state, this.detail, [this.settings]);
@@ -59,14 +66,10 @@ final class ChannelVoiceReadinessPort implements VoiceReadinessPort {
 final class VoiceReadiness {
   VoiceReadiness._();
 
-  /// What no ordinary Android app can confirm, listed every time.
+  /// What no ordinary Android app can confirm, listed every time. Everything else on this page
+  /// is read from the phone: the wake rows were fixed "not available" text here from Dec 4 until
+  /// Dec 30, while background wake was running on the owner's phone (guard test keeps it read).
   static const notVerifiable = [
-    ReadinessItem('audibility', 'Hearing Haley', ReadinessState.notVerifiable,
-        'Haley can tell when a reply finished playing at a volume above zero, not whether you heard it.'),
-    ReadinessItem('alwaysOn', 'Always-on wake', ReadinessState.notVerifiable,
-        'Listening for the wake phrase with the screen off is not available or tested yet.'),
-    ReadinessItem('lockedWake', 'Wake while locked', ReadinessState.notVerifiable,
-        'Waking Haley on the lock screen is not available or tested yet.'),
     ReadinessItem('soundTrigger', 'Hardware wake chip', ReadinessState.notVerifiable,
         'Android does not let ordinary apps check for a low-power wake-word chip.'),
   ];
@@ -150,7 +153,46 @@ final class VoiceReadiness {
       wake = const ReadinessItem('wakePhrase', 'Wake phrase', ReadinessState.unknown, cannotTell);
     }
 
-    return [assistant, permission, mic, voice, wake, ...notVerifiable];
+    final background = switch (get('backgroundWake')) {
+      'listening' => const ReadinessItem('alwaysOn', 'Background wake', ReadinessState.ready,
+          'Listening for her name now, with Haley closed or another app in front.'),
+      'paused' => const ReadinessItem('alwaysOn', 'Background wake', ReadinessState.needsAction,
+          'Paused. Tap Resume in Wake settings, or Start listening on her notification.', SettingsTarget.wake),
+      'off' => const ReadinessItem('alwaysOn', 'Background wake', ReadinessState.needsAction,
+          'Off. Turn it on in Wake settings to call her with Haley closed.', SettingsTarget.wake),
+      'notRunning' => const ReadinessItem('alwaysOn', 'Background wake', ReadinessState.needsAction,
+          'On, but not listening right now. Open Wake settings to start it again.', SettingsTarget.wake),
+      _ => const ReadinessItem('alwaysOn', 'Background wake', ReadinessState.unknown, cannotTell),
+    };
+
+    final listening = get('backgroundWake') == 'listening';
+    final locked = switch (get('lockedWake')) {
+      'on' when listening => const ReadinessItem('lockedWake', 'Wake while locked', ReadinessState.ready,
+          'On. Her name works with the screen off or the phone locked.'),
+      'on' => const ReadinessItem('lockedWake', 'Wake while locked', ReadinessState.needsAction,
+          'Switched on, but background wake is not listening, so it cannot work yet. Open Wake settings.',
+          SettingsTarget.wake),
+      'off' => const ReadinessItem('lockedWake', 'Wake while locked', ReadinessState.needsAction,
+          'Off. With the screen off or the phone locked she does not hear her name. Turn on Listen while locked in Wake settings if you want that.',
+          SettingsTarget.wake),
+      _ => const ReadinessItem('lockedWake', 'Wake while locked', ReadinessState.unknown, cannotTell),
+    };
+
+    final volume = int.tryParse(get('speechVolume') ?? '');
+    final volumeMax = int.tryParse(get('speechVolumeMax') ?? '');
+    final ReadinessItem hearing;
+    if (volume == null || volumeMax == null || volumeMax <= 0) {
+      hearing = const ReadinessItem('audibility', 'Hearing Haley', ReadinessState.unknown,
+          'Android did not report the media volume her replies play at.');
+    } else if (volume == 0) {
+      hearing = const ReadinessItem('audibility', 'Hearing Haley', ReadinessState.needsAction,
+          'Media volume is at zero, so her spoken replies are silent. Turn media volume up.', SettingsTarget.sound);
+    } else {
+      hearing = ReadinessItem('audibility', 'Hearing Haley', ReadinessState.ready,
+          'Media volume is $volume of $volumeMax. Android cannot tell her whether you heard her.');
+    }
+
+    return [assistant, permission, mic, voice, wake, background, locked, hearing, ...notVerifiable];
   }
 
   /// True only when Android reported the phone as locked; the panel then shows nothing else.

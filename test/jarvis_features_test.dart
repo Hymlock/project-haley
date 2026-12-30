@@ -26,7 +26,6 @@ import 'package:private_agent/services/air_gesture_service.dart';
 import 'package:private_agent/services/airspace_radar_service.dart';
 import 'package:private_agent/services/charging_telemetry_service.dart';
 import 'package:private_agent/services/code_black_service.dart';
-import 'package:private_agent/services/multi_task_service.dart';
 import 'package:private_agent/services/network_audit_service.dart';
 import 'package:private_agent/services/optical_solver_service.dart';
 import 'package:private_agent/services/personality_service.dart';
@@ -898,23 +897,6 @@ void main() {
       expect(flightNorth.compassDirection, 'N');
     });
 
-    test('7. Chaotic Brain Dump Multi-Task Decoupler heuristic classification', () {
-      final decoupler = MultiTaskDecouplerService.instance;
-
-      expect(
-        decoupler.isMultiTaskDump('remind me to call Jack at 4pm and draft a whatsapp to Sarah'),
-        isTrue,
-      );
-      expect(
-        decoupler.isMultiTaskDump('add milk to my todo list and calculate 25 percent of 140'),
-        isTrue,
-      );
-      expect(
-        decoupler.isMultiTaskDump('what is the weather today in Tokyo'),
-        isFalse,
-      );
-    });
-
     test('8. Network Cyber Security Audit models devices and calculates posture', () {
       final dev = NetworkDevice(
         ip: '192.168.1.45',
@@ -949,10 +931,6 @@ void main() {
       expect(JarvisIntent.fallback('activate code black').type, JarvisIntentType.codeBlack);
       expect(JarvisIntent.fallback('activate floating copilot').type, JarvisIntentType.floatingCopilot);
       expect(JarvisIntent.fallback('what is flying above me').type, JarvisIntentType.airspaceRadar);
-      expect(
-        JarvisIntent.fallback('remind me to call Bob at 5pm and draft a message to Alice').type,
-        JarvisIntentType.multiTaskDump,
-      );
       expect(JarvisIntent.fallback('Jarvis, solve this equation').type, JarvisIntentType.opticalSolver);
       expect(JarvisIntent.fallback('audit my network').type, JarvisIntentType.networkAudit);
     });

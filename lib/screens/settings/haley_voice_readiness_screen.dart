@@ -3,15 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../services/voice_readiness.dart';
+import 'haley_wake_settings_screen.dart';
 
-/// Read-only voice readiness. Nothing here records, changes a setting, or runs
-/// in the background. Buttons only open standard Android Settings screens
-/// when the owner taps them; the status refreshes when Haley is shown again.
+/// Voice readiness, read from the phone. Nothing here records or changes a setting by itself.
+/// Buttons open the screen where the owner fixes a row (Android's, or Haley's Wake settings);
+/// the rows are read again every few seconds while the page is in front and on return.
 class HaleyVoiceReadinessScreen extends StatefulWidget {
   const HaleyVoiceReadinessScreen({super.key, this.port});
 
   /// Test seam; production uses the method channel.
   final VoiceReadinessPort? port;
+
+  /// How often the rows are read again while the page is in front.
+  static const liveEvery = Duration(seconds: 3);
 
   @override
   State<HaleyVoiceReadinessScreen> createState() => _HaleyVoiceReadinessScreenState();
@@ -30,16 +34,23 @@ class _HaleyVoiceReadinessScreenState extends State<HaleyVoiceReadinessScreen>
   };
   String? _note;
   int _request = 0;
+  Timer? _live;
+  bool _reading = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_refresh());
+    _live = Timer.periodic(HaleyVoiceReadinessScreen.liveEvery, (_) {
+      // Only while this page is the one shown (not under Wake settings) and no read is still out.
+      if (_foreground && mounted && !_reading && (ModalRoute.of(context)?.isCurrent ?? true)) unawaited(_refresh());
+    });
   }
 
   @override
   void dispose() {
+    _live?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _request++;
     super.dispose();
@@ -69,10 +80,13 @@ class _HaleyVoiceReadinessScreenState extends State<HaleyVoiceReadinessScreen>
   Future<void> _refresh() async {
     final request = ++_request;
     Map<Object?, Object?>? raw;
+    _reading = true;
     try {
       raw = await _port.status();
     } on Exception {
       raw = null;
+    } finally {
+      _reading = false;
     }
     if (!mounted || request != _request || !_foreground) return;
     final locked = VoiceReadiness.locked(raw);
@@ -85,6 +99,11 @@ class _HaleyVoiceReadinessScreenState extends State<HaleyVoiceReadinessScreen>
   }
 
   Future<void> _open(SettingsTarget target) async {
+    if (target == SettingsTarget.wake) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HaleyWakeSettingsScreen()));
+      if (mounted && _foreground) unawaited(_refresh());
+      return;
+    }
     final opened = await _port.openSettings(target);
     if (!mounted || !_foreground) return;
     setState(() => _note = opened ? null : 'Android did not open that screen. You can find it in Settings.');
@@ -150,7 +169,7 @@ class _HaleyVoiceReadinessScreenState extends State<HaleyVoiceReadinessScreen>
                         : TextButton(
                             key: Key('open-${item.id}'),
                             onPressed: () => _open(item.settings!),
-                            child: const Text('Open settings'),
+                            child: Text(item.settings == SettingsTarget.wake ? 'Wake settings' : 'Open settings'),
                           ),
                   ),
                 ),

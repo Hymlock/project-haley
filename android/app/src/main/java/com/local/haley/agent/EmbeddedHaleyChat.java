@@ -319,7 +319,10 @@ public final class EmbeddedHaleyChat implements AutoCloseable, ComponentCallback
     @Override public void onConfigurationChanged(Configuration configuration) {}
     @Override public void onLowMemory() { main.post(() -> { if (!worker.isShutdown()) releasePlanner(); }); }
     @Override public void onTrimMemory(int level) {
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) onLowMemory();
+        // On a phone that can take it, the kept model stays through "running low" notes while Haley is
+        // in front; it still goes at TRIM_MEMORY_COMPLETE and when her screen leaves (HaleyMemoryRoom).
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+                && (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE || !HaleyMemoryRoom.holdsInFront(app))) onLowMemory();
         // Out of sight, the kept chat model (about 3 GB) is what Android kills Haley for (phone,
         // Dec 8: ten restarts at 4 to 5 GB). Keep it 5 minutes once Haley's screen is hidden, not 30; later renewals off screen keep that.
         if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) LocalChat.keepChatModelBriefly();

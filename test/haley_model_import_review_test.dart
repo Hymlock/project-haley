@@ -24,8 +24,9 @@ void main() {
     }
   });
 
-  // Project rule: importing is automatic, never manual, with one approval for the whole set.
-  // Do not weaken these two tests to make a change pass.
+  // The owner's rule, not a preference: importing is automatic, never manual (Dec 5 and 13), and
+  // "There should be one approval. And then that's it." (Dec 29). It was taken out once, on Dec 18,
+  // as if it were a fault. Do not weaken these two tests to make a change pass.
   Future<List<MethodCall>> openWithFiles(WidgetTester tester, {bool shell = false}) async {
     SharedPreferences.setMockInitialValues({});
     const channel = MethodChannel('test/local_model_import_review');

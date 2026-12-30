@@ -1,6 +1,6 @@
 # Haley privacy policy (updated Dec 27, 2026)
 
-This policy covers Haley 0.1.0-dev, an early development release. It is not legal advice.
+This policy covers Haley 0.1.1-dev, an early development release. It is not legal advice.
 
 ## The short version
 

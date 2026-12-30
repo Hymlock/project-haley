@@ -4649,19 +4649,6 @@ class JarvisService extends ChangeNotifier {
         await _voice.speak(radarReport);
         break;
 
-      case JarvisIntentType.multiTaskDump:
-        // Compatibility with older classifiers: the regular queue owns
-        // explicit lists. A model label is not a second way to run them.
-        final help = await answerRetiredMultitaskHelp(trimmed);
-        final reply = help?.spoken ??
-            'Tell me what you want me to do first, and put and then between separate requests.';
-        _lastJarvisSpeech = reply;
-        _phase = JarvisPhase.speaking;
-        _statusMessage = 'QUEUE HELP';
-        notifyListeners();
-        await _voice.speak(reply);
-        break;
-
       case JarvisIntentType.opticalSolver:
         await _liveCameraTurn('open my camera and solve this');
         return;

@@ -87,7 +87,9 @@ void main() {
   test('the Office keyboard is asked for again a few times for the same tap, never after Done, another tap or focus elsewhere', () {
     final k = File('android/haley-office/src/main/java/dev/offlineoffice/office/OfficeTypingView.kt').readAsStringSync();
     expect(k, contains('confirm(++tap, 0)'));
-    expect(k, contains('if (forTap != tap || !armed || !hasFocus() || !hasWindowFocus() || !isAttachedToWindow) return@postDelayed'));
+    expect(k, contains('if (forTap != tap || !armed || !isAttachedToWindow) return@postDelayed'));
+    // Focus away for a moment (the Edit surface swap, Dec 30) is checked again, never taken from a field the person chose.
+    expect(k, contains('if (!hasFocus() && lostToNobody()) requestFocus()'));
     expect(k, contains('if (tries >= 5) return@postDelayed'));
     expect(k, contains('armed = false\n        tap++'));
   });

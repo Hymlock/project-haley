@@ -231,12 +231,29 @@ internal object HaleyOfficeBridge {
         set(v) {
             // The keyboard belongs to the surface showing the page: any other one is put away and
             // its typing ended, so nothing typed there reaches the page in its new place.
-            if (v !== field) for ((s, t) in typingViews) if (s !== v) t.hide()
+            if (v !== field) { for ((s, t) in typingViews) if (s !== v) t.hide(); touches++ }
             field = v
+            // A tap that asked for the keyboard while the surfaces were swapping (Edit) is answered
+            // once the page's surface is ready again, if it came only just before.
+            val asked = tapWhileSwapping
+            if (v != null && asked != 0L) {
+                tapWhileSwapping = 0L
+                // Pinned to the touches so far: any newer touch (a dismissal too), a lock or a closed
+                // document before the replay runs cancels it.
+                val pinned = touches
+                if (android.os.SystemClock.uptimeMillis() - asked <= SWAP_TAP_MS) android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    if (readySurface === v && touches == pinned && !suspended) pageTouched(1)
+                }
+            }
             val shows = v != null && hostSessions[v] == ANY_SESSION
             if (shows != screenShown) { screenShown = shows; screenListener?.accept(shows) }
         }
     private var screenShown = false
+    /** When a tap asked for the keyboard with no surface ready (0: none since). */
+    private var tapWhileSwapping = 0L
+    /** Goes up with every page touch, a lock and a closed document: a stale replay never runs. */
+    private var touches = 0L
+    private const val SWAP_TAP_MS = 3000L
     private var screenListener: java.util.function.Consumer<Boolean>? = null
 
     /** The card that went full screen listens here (main thread). */
@@ -283,7 +300,9 @@ internal object HaleyOfficeBridge {
 
     private fun pageTouched(want: Int) {
         if (want == 3 || want == 4) { pageEditing = want == 3; return }
-        val v = readySurface ?: return
+        val v = readySurface
+        touches++
+        if (v == null) { tapWhileSwapping = if (want == 1) android.os.SystemClock.uptimeMillis() else 0L; return }
         val typing = typingViews[v]
         if (want == 2) { typing?.hide(); return }
         if (v.isFocusable) v.requestFocus()
@@ -323,6 +342,8 @@ internal object HaleyOfficeBridge {
 
     private fun suspendHosts() {
         suspended = true
+        tapWhileSwapping = 0L // a tap before locking never brings the keyboard up after unlocking
+        touches++
         activeOfficeSurface?.let { client?.detach(it) }
         activeOfficeSurface = null; readySurface = null
     }
@@ -760,6 +781,8 @@ internal object HaleyOfficeBridge {
         ownerHold = false
         pageEditing = false
         sessionId = 0L
+        tapWhileSwapping = 0L
+        touches++
         activeOfficeSurface = null; readySurface = null
         c?.close()
         // Only this session's own scratch copy is removed, after the engine has let go of it.

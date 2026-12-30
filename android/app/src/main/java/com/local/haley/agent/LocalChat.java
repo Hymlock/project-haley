@@ -469,6 +469,18 @@ final class LocalChat {
         return chatResident;
     }
 
+    /** After a leased answer on Haley's chat model: it is the kept copy now, held for the next request. */
+    private static void keptAfter(Context context, File model, byte[] result, boolean processor) {
+        boolean ok = result != null && result.length > 1 && result[0] == '+';
+        // A failed call can still leave the model loaded natively: let it go now, never untracked.
+        // Off screen nothing is kept either (the Dec 8 kills): only an answer with Haley in front keeps it.
+        if (!ok || !onScreen()) { releaseChatModel(); return; }
+        identifyResident(context, model, result);
+        chatResident = true;
+        residentCpuOnly = processor;
+        keepChatModelFor(CHAT_IDLE_MS);
+    }
+
     private static long rate(long count, long micros) { return micros <= 0 ? 0 : count * 1_000_000 / micros; }
 
     String answerConversation(Context context,String prompt,String compact,long[] stats,long lease,int plannerThreads)throws Exception{
@@ -495,6 +507,8 @@ final class LocalChat {
                 if (hasLongAnswerNative()) budget = 1024;
             } catch (UnsatisfiedLinkError olderNativeBuild) { }
             long[] counts = new long[10];
+            // Stays unleased on purpose: a leased call keeps a reply cut off at its deadline, and a cut-off
+            // rewrite must never replace the owner's text (review, Dec 30).
             clearResidentStatus(); // The existing unleased entry releases the old resident cache.
             byte[] got = generateMeasuredNative(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
                     ChatModel.render(format, turns).getBytes(StandardCharsets.UTF_8), budget,
@@ -733,10 +747,20 @@ final class LocalChat {
                 new String[]{"system","You are Haley, an offline assistant. Answer clearly and concisely. You only produce text."},
                 new String[]{"user",ChatModel.escape(user)}));
             frontForLoad(false);
-            clearResidentStatus(); // unleased native inference clears the resident cache
-            placeLoad("answer", !onScreen() || HaleyEngine.processorOnly(context));
-            byte[] result=generateNative(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
-                prompt.getBytes(StandardCharsets.UTF_8), 128, Runtime.getRuntime().availableProcessors(), id);
+            boolean processor = !onScreen() || HaleyEngine.processorOnly(context);
+            placeLoad("answer", processor);
+            byte[] result;
+            if (selected == null) {
+                // Haley's own chat model: answered on the kept copy, which stays for the next request.
+                result=generateResidentNative(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
+                    prompt.getBytes(StandardCharsets.UTF_8), 128, Runtime.getRuntime().availableProcessors(), id,
+                    new long[10], CHAT_LEASE);
+                keptAfter(context, model, result, processor);
+            } else {
+                clearResidentStatus(); // a model the owner picked for this answer only takes the slot
+                result=generateNative(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
+                    prompt.getBytes(StandardCharsets.UTF_8), 128, Runtime.getRuntime().availableProcessors(), id);
+            }
             check();
             if(result==null || result.length<2) throw new IOException("The model produced no response");
             String message=new String(result,1,result.length-1,StandardCharsets.UTF_8).trim();

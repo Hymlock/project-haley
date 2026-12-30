@@ -32,9 +32,9 @@ The compiler writes source-file names (for asserts and log lines) into these lib
 
 | File | Size (bytes) | SHA-256 as built | SHA-256 tracked in this repository (after the scrub) |
 |---|---|---|---|
-| `arm64-v8a/libhaley_chat.so` | 98,585,152 | `d57558a81f14b411d437029af176366da0e8e156537fb7c17cd2a5f56fa1de1d` | `cd993bc764e2fc8b64e737d546ae4f2f72a282da20d68270d38c5fac8636416e` |
-| `arm64-v8a/libhaley_chat_dotprod.so` | 87,390,440 | `087e738c9e21b928817f5a6e05c65862d7e5992dbe4927e28da8e79dd7c00b15` | `c9b72893226877d428f063959499b1daac6f571afd7102641945a78aad1d55b9` |
-| `arm64-v8a/libhaley_chat_basic.so` | 87,074,024 | `50b844638a2d9843e86b072bc4f376551806e8abf5b8768ad24423528cb886bb` | `6757df48e261659121d37801427d2841b74c3dbaa8fad78d0acab27844c2429d` |
+| `arm64-v8a/libhaley_chat.so` | 98,579,128 | `7b6d595ef15ad778b32473aac73f0f3ac544c18460a37545be9e480caebaf7b4` | `46d7cfc72bc141b71d1ffa4fcf99c7184c55de9bab11fbe61a480c059c241691` |
+| `arm64-v8a/libhaley_chat_dotprod.so` | 87,384,160 | `7b0955ffdefcb2c5885892a037e552d587255d27109552694b790c690322bed0` | `72877d0b87b9a3759c2aa0899d632a48498146f6ee2a693e9caa1f40178307bc` |
+| `arm64-v8a/libhaley_chat_basic.so` | 87,068,088 | `44405bb8f2396b2f356eae8e024fa3c6e5a5b7fc90e59c10553d3dde2c975354` | `1525bc2f11d38fc970ee8c5f56758eed88ae92a23671a7071a55505ded9ef8c0` |
 | `arm64-v8a/libhaley_image.so` | 41,715,584 | `a5c93fddcc4ae790a2be0a176c67ac6e475258c1d40750dd4dc23e796f6e1a45` | `306a03c8dcda6ce4fce6261fba89311bd04c533676186721aac982f08dc27286` |
 | `arm64-v8a/libhaley_image_gpu.so` | 45,640,272 | `d703b44b6e3b6a302a93a06882c6cf8d4df9ee807022446cf3028fc50c366c27` | `49c681283d01c41d4cf328215450a58ef6bd51c47068182953a02810e124240e` |
 | `arm64-v8a/libhaley_tokenizer.so` | 1,922,576 | `8bde19086d4f9e1cccb5296b02f71202de6bbc7d991561df6eff7a6e65b40ab2` | `98ba245a3ee65bcdcaaecd8b6e0ac7cc85e59cfc22f458f16e86f2e18e84d94e` |
@@ -51,7 +51,7 @@ All files are under `android/app/src/main/jniLibs/`. The as-built and tracked co
 3. `<private inputs folder>` → `/b/haley/private-inputs`; `<private work folder>` (on either data drive) → `/b/haley/private`.
 4. `<home>` (the build user's home folder, 14 bytes; both `/` and `\` spellings) → `/b/haley/build`.
 
-Applying these rules to the as-built files gives the tracked files byte for byte (checked for all seven changed files; the two APM files contain none of the strings). No other byte differs.
+In 0.1.1-dev the three chat engines were rebuilt from the current `android/native-chat/chat.cpp` (llama.cpp `b12966`, unchanged) and scrubbed with the same rules. Applying these rules to the as-built files gives the tracked files byte for byte (checked for all seven changed files; the two APM files contain none of the strings). No other byte differs.
 
 **For your own build.** [tool/release/scrub_native_paths.py](tool/release/scrub_native_paths.py) is the general form of the same step, and the Gradle build runs the same rule on every packaged `.so` except `libapp.so` (`nativePathScrub` in `android/app/build.gradle.kts`). Neither ever rewrites `libapp.so`; build from a neutral folder instead. Both take the folders from the machine they run on, never from the source: the home folder, plus the roots in `HALEY_SCRUB_ROOTS` (the script) or `-PhaleyScrubRoots` (Gradle), comma-separated, each replaced by `/b/` padded with `_`. Run `python -I tool/release/scrub_native_paths.py <file.so or folder>`, then `--check` to confirm that none is left. On the tracked files it finds nothing more to change. A library you rebuild will differ from the tracked one in exactly these strings, unless you build under the same folder names.
 
@@ -61,12 +61,12 @@ The original upstream Jarvis README is preserved unchanged at docs/upstream/READ
 
 ## 1b. Native libraries as packaged in signed release APKs
 
-The complete public application source and both signed APKs correspond to commit `9d5c393bea11b3bce0728a901839f82b72812b84`. Full (arm64-v8a): 1,632,923,957 bytes, SHA-256 `ae4b5961687c0db04f1a9e1a605e17605be9acad80f1ccfe4c2e42550aa7e076`. Lite (armeabi-v7a): 476,640,560 bytes, SHA-256 `4b3b4e0dbf664c21be25b63fb49bbb4c06101ab7ff03e924984c85854f24116e`. Both packages independently passed APK v2/v3 signature verification with one RSA4096 certificate SHA-256 `a523da433783b5e41801db3ffe64530a970a006a4eed816a41a4b79a0891ad5e`, package `com.hymlockgroves.haley`, versionName `0.1.0-dev`, versionCode 3, minSdk 26 and targetSdk 36. The 52 Full and 53 Lite entries below are measured from those exact signed APKs. Gradle may strip or path-scrub packaged libraries except libapp.so; this table gives the resulting bytes, not reconstructed source bundle hashes.
+Both signed APKs were built from private commit `6ecd300f43747f46a65b687580db5867c32189ec`; the public application source is commit `f915ed2cb7f2643b58ad1aae623b6e582cb93049` of the same code, which differs from it only by four comment lines that named people or review seats (in `HaleyOfficeBridge.kt`, two test files and `tool/check_native_fresh.py`). Full (arm64-v8a): 1,632,923,977 bytes, SHA-256 `a55bc142e30526526cfa13b7935bea94efaf37a986d1383a2990b55c405dcbcf`. Lite (armeabi-v7a): 476,640,580 bytes, SHA-256 `5f42e67cd75a6884b5a9ba4969b586fc19a7b6c3f3e8da44c858220f36a9cff1`. Both packages passed APK signature verification with one RSA4096 certificate SHA-256 `a523da433783b5e41801db3ffe64530a970a006a4eed816a41a4b79a0891ad5e`, package `com.hymlockgroves.haley`, versionName `0.1.1-dev`, versionCode 5, minSdk 26 and targetSdk 36. The 52 Full and 53 Lite entries below are measured from those exact signed APKs. Gradle may strip or path-scrub packaged libraries except libapp.so; this table gives the resulting bytes, not reconstructed source bundle hashes.
 
 | APK | Entry | Size (bytes) | SHA-256 |
 |---|---|---|---|
 | Full | `lib/arm64-v8a/libandroidapp.so` | 7,538,656 | `5ef32b4fff9dbe4e86f9456ffe5dd042ac7b6a39ab1c8323a9b785e0dbf65b68` |
-| Full | `lib/arm64-v8a/libapp.so` | 22,676,368 | `f8cd45cb1edc3614b28226e8c74fee3220249ab036200989f2026d6b60c460bc` |
+| Full | `lib/arm64-v8a/libapp.so` | 22,676,368 | `b3a023529ece4761a630f5ab22ea61f25976c837522dee3f696c004cd905a503` |
 | Full | `lib/arm64-v8a/libarchive-jni.so` | 2,031,592 | `92332de41e661c2a5ce05df65c8a0a6367a99a2cb201e3b3eec7039c9cbc669e` |
 | Full | `lib/arm64-v8a/libavcodec.so` | 23,856,608 | `84c2495f3b8988d4e5fca262110fd19d563cf634ea502369e1cc3bdc80f3978b` |
 | Full | `lib/arm64-v8a/libavdevice.so` | 55,496 | `e539c01c325ab5d12a19587f03947d317a7f4d1a98a4ab63427f419d317f284c` |
@@ -83,9 +83,9 @@ The complete public application source and both signed APKs correspond to commit
 | Full | `lib/arm64-v8a/libfreebl3.so` | 1,337,024 | `5654c0689f245793aa070272a0eda58e1ff8e2e58abbb7bfb6204fce86ff5c46` |
 | Full | `lib/arm64-v8a/libhaley_apm.so` | 1,318,400 | `063fa046bea0170a2608d161ae335277cee4a78096a08c31431c8119bccb7507` |
 | Full | `lib/arm64-v8a/libhaley_audio.so` | 1,346,776 | `fc5c469aea7aedceb5e53dfc7947f5a0219eced94ec106119318596dcbc996d3` |
-| Full | `lib/arm64-v8a/libhaley_chat.so` | 13,091,856 | `ef35139686439f6fcc0254d3e0483d987045619c1584e4eb4c501858530d49f0` |
-| Full | `lib/arm64-v8a/libhaley_chat_basic.so` | 8,959,456 | `e78f5878459edf0adc00e6eae6e12c37a0a7af605f25fc4f417383b1caf30279` |
-| Full | `lib/arm64-v8a/libhaley_chat_dotprod.so` | 8,995,472 | `8afc6d2feabf17aff53f8f3a8a55b6914aca155698e9140a7e7e34beecbc73cd` |
+| Full | `lib/arm64-v8a/libhaley_chat.so` | 13,091,888 | `9a8048881fa5c6976e77243f46d8c3711bad76dace8cd401d75e462923965782` |
+| Full | `lib/arm64-v8a/libhaley_chat_basic.so` | 8,959,504 | `d24a13c2a1c093cc19b40507e82e90b4472f531a31b80bc019c67a6c2a8f8214` |
+| Full | `lib/arm64-v8a/libhaley_chat_dotprod.so` | 8,995,488 | `f7a78661a710c8dbc82bf5e9ca39e7d2f98ed99ab88148a966c98e09c374f8e7` |
 | Full | `lib/arm64-v8a/libhaley_code.so` | 1,298,168 | `d5a2cd57a6e9de7713b58affa9f51373e9fe4d81a96818e25564f25f88cabee5` |
 | Full | `lib/arm64-v8a/libhaley_image.so` | 41,715,584 | `306a03c8dcda6ce4fce6261fba89311bd04c533676186721aac982f08dc27286` |
 | Full | `lib/arm64-v8a/libhaley_image_gpu.so` | 45,640,272 | `49c681283d01c41d4cf328215450a58ef6bd51c47068182953a02810e124240e` |
@@ -118,7 +118,7 @@ The complete public application source and both signed APKs correspond to commit
 | Full | `lib/arm64-v8a/libswresample.so` | 211,696 | `4475dabef6117afccf328d2198568d414ba19c61fc5150ec076af7770514060f` |
 | Full | `lib/arm64-v8a/libswscale.so` | 534,816 | `3e9c0561c24eb602935d09c931b7b3c185679c3efa0ad823afee268018495a57` |
 | Lite | `lib/armeabi-v7a/libandroidapp.so` | 5,566,656 | `635e45004216c931b51ce275e3411f9a40149fe66abf6b6d889c7d2ce407bf1f` |
-| Lite | `lib/armeabi-v7a/libapp.so` | 25,264,716 | `85e241e0b77aa99dfb1020858a3be492e083c58eaa80d078003f3decdfc0c715` |
+| Lite | `lib/armeabi-v7a/libapp.so` | 25,264,716 | `dfa54289517c1fbefb1dc06ac90201986997963d76d74131c40f3b2c69d1df0e` |
 | Lite | `lib/armeabi-v7a/libarchive-jni.so` | 1,580,400 | `d8168c8e2e82fd7795ba8e0631fd3ca6a7614dec36e9e168c77eac0e38628cb9` |
 | Lite | `lib/armeabi-v7a/libavcodec.so` | 21,416,900 | `009004d3c8995e64b22122ab3e1f1ec36aa801bd5f802002726c5628a716bb7d` |
 | Lite | `lib/armeabi-v7a/libavcodec_neon.so` | 26,112,620 | `de1d8aa19e046facb5ad5de76ed549f79877154b4bc69376ee5d9f7c506ea3c8` |
@@ -175,7 +175,7 @@ The complete public application source and both signed APKs correspond to commit
 
 Office is source-built for both Android ABIs using CollaboraOnline `cp-26.04.6-4`, commit `be92144d0a4c68008152345708016caae83c8cc4`, and Libreon v1.0.1 recipe commit `27614bbcd4592d106bcdf0eaac88a3c9c33e3fbc`. The ARMv7 bridge fixes previously verified for Lite are retained: `arm-bridge-callvirtual.patch` SHA-256 `e4948fc9d5b7889b16abd679d2129260f69d77aae87ae89b0c115b459ca7fa80`, and `arm-bridge-cxa-exception.patch` SHA-256 `cc0f37ddb11e11c51cd3c255344d450657421abb2276f78de58f88276b9516fe`. ARM64 uses common changes only.
 
-The 96-member Office integration archive is a snapshot taken at `23b8ded30a7466bcb97e267473dc0bd0623b071d`: 93 Git members byte-identical and three files with seven comment-only privacy rewrites. Against this release commit `9d5c393bea11b3bce0728a901839f82b72812b84`, 95 of its 96 members are unchanged; the one that differs, `lib/services/haley_undo_doors.dart`, is application code outside Office (one model-setup registry line), and the complete public application source holds its current version. Inner archive 677,220 bytes SHA-256 `d94b3dcd15f8c33bcc1d41f5c5987592d3166ec2308bfdfa68925a953de197e6`. Manifest and member ledger document original and distributed hashes. The complete separate app source includes the remaining application and tests.
+The 96-member Office integration archive is a snapshot taken at `23b8ded30a7466bcb97e267473dc0bd0623b071d`: 93 Git members byte-identical and three files with seven comment-only privacy rewrites. Against this release's public source, 90 of its 96 members are unchanged. Six differ because application work since then touched them: `HaleyOfficeBridge.kt`, `OfficeTypingView.kt` (the keyboard after Edit), `HaleyAssistantSessionService.java`, `haley_undo_doors.dart`, `jarvis_service.dart` and `test/haley_card_layer_wait_test.dart`; the complete public application source holds their current versions. The Office source archive itself is unchanged from 0.1.0-dev. Inner archive 677,220 bytes SHA-256 `d94b3dcd15f8c33bcc1d41f5c5987592d3166ec2308bfdfa68925a953de197e6`. Manifest and member ledger document original and distributed hashes. The complete separate app source includes the remaining application and tests.
 
 The Office source is supplied as two exact consecutive volumes. Do not extract either part alone. The independently verified reconstructed, uncompressed tar is `haley-0.1.0-dev-office-source.tar`, 2,706,094,080 bytes, SHA-256 `d08b2164f83d640d810e594d9645e8ea3966eb394badfd78aa6c816063d4e3c4`.
 

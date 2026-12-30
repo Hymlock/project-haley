@@ -31,7 +31,6 @@ import 'jarvis_tools_service.dart';
 import 'haley_service_setup.dart';
 import 'sentry_service.dart';
 import 'settings_service.dart';
-import 'multi_task_service.dart';
 import 'haley_model_manager.dart' show ModelKind;
 import 'haley_voice_runtime.dart' show HaleyVoiceRuntime;
 
@@ -78,7 +77,6 @@ enum JarvisIntentType {
   codeBlack,
   floatingCopilot,
   airspaceRadar,
-  multiTaskDump,
   opticalSolver,
   networkAudit,
 }
@@ -345,21 +343,7 @@ class JarvisIntent {
       );
     }
 
-    // 0l. Chaotic Brain Dump Multi-Task check
-    if (MultiTaskDecouplerService.spokenOpener.hasMatch(lower.trim()) ||
-        (lower.contains(' and ') &&
-            (lower.contains('remind') || lower.contains('schedule')) &&
-            (lower.contains('draft') ||
-                lower.contains('whatsapp') ||
-                lower.contains('todo') ||
-                lower.contains('calculate')))) {
-      return JarvisIntent(
-        type: JarvisIntentType.multiTaskDump,
-        spoken:
-            'Deconstructing chaotic multi-task dump into parallel directives.',
-        toolArg: command,
-      );
-    }
+    // 0l. (Removed Dec 30: the old multi-task decoupler. Lists go to the queue card, HaleyMultiRequest.)
 
     // 0m. Real-Time Optical HUD Solver check
     if (lower.contains('solve this') ||

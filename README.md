@@ -4,7 +4,9 @@
 
 Based on [Jarvis (PrivateAgent)](https://github.com/AbuZar-Ansarii/Jarvis) by AbuZar Ansarii. See [NOTICE.md](NOTICE.md) and the preserved [upstream Jarvis README](docs/upstream/README-jarvis.md).
 
-> **Early development release (0.1.0-dev).** Haley works, but she is young. Expect rough edges, missing pieces and changes between versions. Please report problems in [Issues](https://github.com/Hymlock/project-haley/issues).
+> **Early development release (0.1.1-dev).** Haley works, but she is young. Expect rough edges, missing pieces and changes between versions. Please report problems in [Issues](https://github.com/Hymlock/project-haley/issues).
+>
+> **0.1.1-dev replaces 0.1.0-dev.** Some phones, such as the RedMagic, could close 0.1.0-dev while its offline chat model was loading; that is fixed on our RedMagic test phone. Haley now marks herself to Android as a game, so some phones may list her as one. Install 0.1.1-dev over the old version; don't uninstall first.
 
 Haley runs your phone by voice. You can ask her to call, text, set reminders and alarms, find files, open apps or change settings. She can read text from pictures, translate, and remember what you tell her. In the Full download she can also make pictures and sounds. Both downloads can open and edit Word/Excel and OpenDocument text/spreadsheets (in testing; Android 12 or newer and Android System WebView 98 or newer). Presentation editing is partial and in testing on both editions. Her hearing and speech run on the phone. **Online features** are off until you turn them on, and you can turn them off again at any time. Downloads you choose, and actions that open other apps, have their own steps.
 
@@ -56,8 +58,8 @@ Haley is for **Android only**. The PC companion in `pc/` is not part of these re
 
 | Download | For |
 |---|---|
-| **Haley Full, 64-bit** (`haley-0.1.0-dev-full-arm64.apk`) | Phones with a 64-bit (arm64-v8a) processor and Android 8 or newer. Includes the local engines for offline chat, pictures and sounds, and the Office engine. Office editing needs **Android 12 or newer** and Android System WebView 98 or newer; presentation editing is partial and in testing. |
-| **Haley Lite, 32-bit** (`haley-0.1.0-dev-lite-armv7.apk`) | Phones that run 32-bit (armeabi-v7a) apps on Android 8 or newer, such as older or budget phones where the 64-bit build won't install. Lite has **no offline chat, picture, sound or song engine**. It includes Office text/spreadsheet editing in testing and presentation editing (partial and in testing); Office needs **Android 12 or newer** and Android System WebView 98 or newer. She still hears, speaks and reads text on the phone, and translates offline with downloadable Opus-MT language packs. |
+| **Haley Full, 64-bit** (`haley-0.1.1-dev-full-arm64.apk`) | Phones with a 64-bit (arm64-v8a) processor and Android 8 or newer. Includes the local engines for offline chat, pictures and sounds, and the Office engine. Office editing needs **Android 12 or newer** and Android System WebView 98 or newer; presentation editing is partial and in testing. |
+| **Haley Lite, 32-bit** (`haley-0.1.1-dev-lite-armv7.apk`) | Phones that run 32-bit (armeabi-v7a) apps on Android 8 or newer, such as older or budget phones where the 64-bit build won't install. Lite has **no offline chat, picture, sound or song engine**. It includes Office text/spreadsheet editing in testing and presentation editing (partial and in testing); Office needs **Android 12 or newer** and Android System WebView 98 or newer. She still hears, speaks and reads text on the phone, and translates offline with downloadable Opus-MT language packs. |
 
 Not sure which your phone has? Try Full first: if Android says the app isn't compatible with your phone, use Lite.
 

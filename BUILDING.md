@@ -6,7 +6,7 @@ None of the external bundles (models, native engines, Office) download during th
 
 ## 1. Tools
 
-| Tool | Version used for 0.1.0-dev |
+| Tool | Version used for 0.1.1-dev |
 |---|---|
 | Flutter SDK | 3.44.9 (stable; Dart 3.12). Engine revision `5a2a6a42cce67f965cf540fcecf616faca624aa1`. |
 | JDK | 17 or newer (Java 17 target) |

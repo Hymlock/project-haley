@@ -436,6 +436,8 @@ void main() {
           home: Scaffold(body: HaleyWakeTrainingSection(label: 'Haley')),
         ),
       );
+      // A missing channel answers outside the test clock: let that real answer arrive.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
       expect(find.textContaining('not available'), findsOneWidget);
     });

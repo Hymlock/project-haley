@@ -13,6 +13,8 @@ class HaleyWritingToolsTile extends StatefulWidget {
 
 class _HaleyWritingToolsTileState extends State<HaleyWritingToolsTile> {
   bool? _on;
+  /// False until the first answer: "not available" is said only after the phone was asked.
+  bool _asked = false;
 
   @override
   void initState() {
@@ -27,7 +29,7 @@ class _HaleyWritingToolsTileState extends State<HaleyWritingToolsTile> {
     } on Object {
       on = null;
     }
-    if (mounted) setState(() => _on = on);
+    if (mounted) setState(() { _on = on; _asked = true; });
   }
 
   Future<void> _set(bool want) async {
@@ -48,7 +50,7 @@ class _HaleyWritingToolsTileState extends State<HaleyWritingToolsTile> {
       secondary: const Icon(Icons.edit_note),
       title: const Text('Writing tools in other apps'),
       subtitle: Text(on == null
-          ? 'Not available in this build.'
+          ? (_asked ? 'Not available in this build.' : 'Checking…')
           : 'Select text in any app, then pick "Haley: rewrite" to fix, shorten, soften, rewrite or translate it on this phone. '
               'Nothing changes until you tap Replace.'),
       value: on ?? false,

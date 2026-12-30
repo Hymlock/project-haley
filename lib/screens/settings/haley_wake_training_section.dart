@@ -22,6 +22,8 @@ class HaleyWakeTrainingSection extends StatefulWidget {
 
 class _HaleyWakeTrainingSectionState extends State<HaleyWakeTrainingSection> {
   HaleyWakeTrainingStatus? _status;
+  /// False until the first answer: "not available" is said only after the phone was asked.
+  bool _asked = false;
   bool _working = false;
   String? _failed;
 
@@ -38,8 +40,13 @@ class _HaleyWakeTrainingSectionState extends State<HaleyWakeTrainingSection> {
   }
 
   Future<void> _load() async {
-    final got = await HaleyWakeTraining.status();
-    if (mounted) setState(() => _status = got);
+    HaleyWakeTrainingStatus? got;
+    try {
+      got = await HaleyWakeTraining.status();
+    } on Object {
+      got = null; // a malformed answer counts as no answer, never "Checking" for ever
+    }
+    if (mounted) setState(() { _status = got; _asked = true; });
   }
 
   Future<void> _act(String action, String failure) async {
@@ -130,7 +137,7 @@ class _HaleyWakeTrainingSectionState extends State<HaleyWakeTrainingSection> {
       title: const Text('Training'),
       subtitle: Text(
         s == null
-            ? 'Learning from use is not available in this build.'
+            ? (_asked ? 'Learning from use is not available in this build.' : 'Checking…')
             : 'Learn my wake word from use: ${s.on ? (s.paused ? 'paused' : 'on') : 'off'}',
       ),
       children: s == null ? const [] : _details(s),

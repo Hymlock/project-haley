@@ -149,9 +149,16 @@ class OfficeTypingView(context: Context, private val sink: (kind: String, text: 
      */
     private fun confirm(forTap: Int, tries: Int) {
         postDelayed({
-            if (forTap != tap || !armed || !hasFocus() || !hasWindowFocus() || !isAttachedToWindow) return@postDelayed
-            if (keyboardShown()) return@postDelayed
+            if (forTap != tap || !armed || !isAttachedToWindow) return@postDelayed
             if (tries >= 5) return@postDelayed
+            // Focus can be away for a moment while the card's surfaces swap (Edit): check again,
+            // and take it back only if nothing else has it, never from a field the person chose.
+            if (!hasFocus() || !hasWindowFocus()) {
+                if (!hasFocus() && lostToNobody()) requestFocus()
+                confirm(forTap, tries + 1)
+                return@postDelayed
+            }
+            if (keyboardShown()) return@postDelayed
             val imm = context.getSystemService(InputMethodManager::class.java) ?: return@postDelayed
             if (!imm.isActive(this)) imm.restartInput(this)
             imm.showSoftInput(this, 0)

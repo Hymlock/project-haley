@@ -27,6 +27,14 @@ public final class HaleyVoiceReadinessTest {
     public boolean voiceBundlePresent() { return bundle; }
     public String wakeLabel() { labelReads++; return label; }
     public boolean deviceLocked() { lockChecks++; return locked || (lockAfter >= 0 && lockChecks > lockAfter); }
+    boolean wakeOn = true, wakePaused = false, wakeRunning = true, lockedWake = false;
+    Integer volume = 8, volumeMax = 15;
+    public boolean wakeOwnerOn() { return wakeOn; }
+    public boolean wakePaused() { return wakePaused; }
+    public boolean wakeRunning() { return wakeRunning; }
+    public boolean lockedWakeOn() { return lockedWake; }
+    public Integer speechVolume() { return volume; }
+    public Integer speechVolumeMax() { return volumeMax; }
   }
 
   public static void main(String[] args) {
@@ -72,7 +80,27 @@ public final class HaleyVoiceReadinessTest {
     check("".equals(HaleyVoiceReadiness.read(f).get("wakePhrase")), "an oversized label is not reported");
     f.label = null;
     check("".equals(HaleyVoiceReadiness.read(f).get("wakePhrase")), "an unreadable label is empty");
-    check(HaleyVoiceReadiness.read(f).keySet().equals(java.util.Set.of("schema", "assistantRole", "micPermission", "micHardware", "micMute", "micPrivacyToggle", "voiceBundle", "wakePhrase", "locked")), "the channel vocabulary is fixed (9 keys)");
+    check(HaleyVoiceReadiness.read(f).keySet().equals(java.util.Set.of("schema", "assistantRole", "micPermission", "micHardware", "micMute", "micPrivacyToggle", "voiceBundle", "wakePhrase", "locked", "backgroundWake", "lockedWake", "speechVolume", "speechVolumeMax")), "the channel vocabulary is fixed (13 keys)");
+
+    // Guard (Dec 30): the wake and hearing rows are read from the phone, never fixed text.
+    check("listening".equals(HaleyVoiceReadiness.read(f).get("backgroundWake")), "wake on and running: listening");
+    f.wakeRunning = false;
+    check("notRunning".equals(HaleyVoiceReadiness.read(f).get("backgroundWake")), "wake on but service down: notRunning");
+    f.wakePaused = true;
+    check("paused".equals(HaleyVoiceReadiness.read(f).get("backgroundWake")), "paused wins over running state");
+    f.wakeOn = false;
+    check("off".equals(HaleyVoiceReadiness.read(f).get("backgroundWake")), "owner turned wake off: off");
+    f.wakeOn = true; f.wakePaused = false; f.wakeRunning = true;
+    check("off".equals(HaleyVoiceReadiness.read(f).get("lockedWake")), "listen while locked off as switched");
+    f.lockedWake = true;
+    check("on".equals(HaleyVoiceReadiness.read(f).get("lockedWake")), "listen while locked on as switched");
+    m = HaleyVoiceReadiness.read(f);
+    check("8".equals(m.get("speechVolume")) && "15".equals(m.get("speechVolumeMax")), "media volume as reported");
+    f.volume = 99;
+    check("15".equals(HaleyVoiceReadiness.read(f).get("speechVolume")), "volume is clamped to the maximum");
+    f.volume = null;
+    check(!HaleyVoiceReadiness.read(f).containsKey("speechVolume"), "unreadable volume is left out, not guessed");
+    f.volume = 8;
 
     f.label = "Hey Haley";
     f.locked = true; f.labelReads = 0;

@@ -7,6 +7,8 @@
 //    [HaleyCalls]; a change nobody filed a way back for is filed as "cannot", so undo tells the truth.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -575,6 +577,12 @@ class HaleyBinding extends WidgetsFlutterBinding {
   static void ensure() {
     if (!_made) {
       _made = true;
+      // Every plugin's Android side in Dart (paths, preferences and the rest), for both engines,
+      // once per engine and before anything wraps or replaces one (the prefs door below): the
+      // windowless engine starts at headlessMain, where each one could be the platform-interface
+      // default with no Android side (the panel's file jobs: "The shared job queue is
+      // unavailable"). dart:ui runs it at most once per isolate.
+      if (Platform.isAndroid) DartPluginRegistrant.ensureInitialized();
       HaleyBinding();
     }
     // A signed release start reached this with the store still the platform-interface default (its

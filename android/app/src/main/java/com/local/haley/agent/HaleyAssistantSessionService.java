@@ -1251,6 +1251,7 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
         @Override public void onTrimMemory(int level) {
             super.onTrimMemory(level);
             if (answering != null || picturing != null) return;
+            if (level < TRIM_MEMORY_COMPLETE && HaleyMemoryRoom.holdsInFront(getContext())) return;
             panelLog("memory short level=" + level);
             chatted = false;
             releaseScreen();

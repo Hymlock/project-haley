@@ -154,7 +154,6 @@ void main() {
       JarvisIntentType.codeBlack: 'phone.security',
       JarvisIntentType.floatingCopilot: 'phone.bubble',
       JarvisIntentType.airspaceRadar: 'online.radar',
-      JarvisIntentType.multiTaskDump: 'plan.braindump',
       JarvisIntentType.opticalSolver: 'phone.solver',
       JarvisIntentType.networkAudit: 'phone.security',
     }, 'JarvisIntentType');
