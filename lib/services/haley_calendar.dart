@@ -84,10 +84,14 @@ class HaleyCalendar {
 
   /// "Open my calendar" (and launch, start, pull up, bring up, go to): the phone's calendar
   /// app, not a reading. Haley's own calendar sheet is named as hers.
+  /// Owner, Dec 30: opening the calendar failed in everyday wordings; only "open my calendar" was
+  /// known. Any polite lead, any "take me to / show me / I want to see" verb, and "for me / now".
   static bool opensApp(String said) => RegExp(
-          r"^(?:please\s+|can you\s+|could you\s+)*(?:open|launch|start|pull up|bring up|go to)\s+(?:up\s+)?(?:my\s+|the\s+)?(?:google\s+)?calendar(?:\s+app)?(?:\s+please)?[?.!]*$",
+          r"^(?:(?:hey|ok|okay)\s+)?(?:haley[,\s]+)?(?:(?:please|can you|could you|would you|will you|i want to|i'd like to|i would like to|i need to|let me|go ahead and|just)\s+)*"
+          r"(?:open|launch|start|pull up|bring up|go to|take me to|get me to|switch to|jump to|head to|show me|show|display|see|view|look at)\s+(?:up\s+)?(?:my\s+|the\s+|your\s+)?(?:google\s+)?calendar(?:\s+app)?"
+          r"(?:\s+(?:for me|please|now|right now|up))*[?.!]*$",
           caseSensitive: false)
-      .hasMatch(said.trim());
+      .hasMatch(said.trim().replaceAll('’', "'"));
 
   /// "Open Google Calendar": that app by name (com.google.android.calendar on the panel), never
   /// another calendar in its place. "Open my calendar" is the default one.
@@ -101,6 +105,147 @@ class HaleyCalendar {
     if (!asks) return false;
     return RegExp(r"\b(?:today|tonight|tomorrow|yesterday|week|weekend|month|days?|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|\d{1,2}(?:st|nd|rd|th)?)\b").hasMatch(w) ||
         w.contains('my day') || w.contains('my plans');
+  }
+
+  /// What a "when is ..." question asks to find on the calendar, by its name: "when is my next
+  /// payday", "when's the dentist on my calendar", "what day is Gabe's birthday", "how long until
+  /// my mortgage payment", "find the budget meeting on my calendar". Null when the words ask about
+  /// a day instead ("when is my next free day" still names a day: that stays a day question), or
+  /// when nothing names a thing. [mine]: the words say it is the owner's own ("my", or the
+  /// calendar named), so a miss is answered from the calendar instead of handed on.
+  static ({String name, bool mine})? whenAsked(String said) {
+    var w = said.toLowerCase().replaceAll('’', "'").trim();
+    w = w.replaceFirst(RegExp(r"^(?:hey |ok |okay )?(?:haley,? )?(?:please |can you |could you |would you )*(?:tell me |check |look up |find out )?"), '');
+    // "(Tell me) when my next payday is (on my calendar)": the same question as "when is my next payday".
+    w = w.replaceFirstMapped(RegExp(r"^when ((?:my|our|the)\b.+?) (is|are|will be)\b(.*)$"), (m) => 'when ${m[2]} ${m[1]}${m[3]}');
+    // "When does my next payday start / come / happen": also "when is".
+    w = w.replaceFirstMapped(RegExp(r"^when (?:does|do|will) ((?:my|our|the)\b.+?) (?:start|begin|happen|come|be)s?\b(.*)$"), (m) => 'when is ${m[1]}${m[2]}');
+    final cal = RegExp(r"\b(?:on|in|from) (?:my |the )?(?:google )?calendar\b|\bcalendar\b");
+    final named = cal.hasMatch(w);
+    final m = RegExp(r"^(?:when (?:do|does|will) (?:i|we)(?: (?:have|get|pay|see|go to|need to pay))?|when(?:'s| is| are| was| will be| will)|what (?:day|date|time) (?:is|are|will be)|how (?:long|many days|many weeks) (?:until|till|before|to)|find|search (?:for )?|look for|is there|do i have|have i got|is)\s+(.+?)[?.!]*$").firstMatch(w);
+    if (m == null) return null;
+    final verbIsFind = RegExp(r"^(?:find|search|look for|is there|do i have|have i got|is)\b").hasMatch(w);
+    if (verbIsFind && !named) return null; // "find my keys", "is it raining": not the calendar
+    var thing = m.group(1)!;
+    thing = thing.replaceAll(cal, ' ');
+    thing = thing.replaceAll(RegExp(r"\b(?:scheduled|planned|coming up|happening|set|due|supposed to be|be|going to be|start|begin)\b\s*$"), ' ');
+    thing = thing.replaceFirst(RegExp(r"^(?:i (?:have|get|pay|see) )"), '');
+    final mine = named || RegExp(r"^(?:my|our)\b").hasMatch(thing.trim()) || RegExp(r"^when (?:do|does|will) (?:i|we)\b").hasMatch(w);
+    thing = thing.replaceAll(RegExp(r"\b(?:my|our|the|a|an|next|upcoming|coming|first|this|that|it|on|in|at|for)\b"), ' ');
+    thing = thing.replaceAll(RegExp(r"[^a-z0-9' ]"), ' ').replaceAll(RegExp(r"\s+"), ' ').trim();
+    if (thing.isEmpty || thing.length > 60) return null;
+    // A day, not a thing: those are range questions ("when is tomorrow" is not one either).
+    if (RegExp(r"^(?:today|tonight|tomorrow|yesterday|(?:this |next )?(?:week|weekend|month|year)|free(?: day| time)?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$").hasMatch(thing)) return null;
+    // Things other skills answer: the Clock app's alarms and timers, and the sky (review Dec 30).
+    if (RegExp(r"^(?:alarms?|timers?|stopwatch|sunrise|sunset|(?:high |low )?tides?)\b").hasMatch(thing)) return null;
+    return (name: thing, mine: mine);
+  }
+
+  /// The longest stretch one 'events' call may ask for: the phone's limit (HaleyCalendarChannel,
+  /// 101 days) with a day to spare for clock changes. haley_calendar_contract_test reads both.
+  static const readDays = 100;
+
+  /// What she says when the phone refused a calendar read: the reason, never a vague "could not".
+  static String refusal(String code) => switch (code) {
+        'LOCKED' => 'Unlock your phone first.',
+        'DENIED' => 'Calendar access is off. Turn it on in Permissions and ask me again.',
+        'RANGE' => 'That stretch of time is longer than the phone lets me read at once. Ask about a shorter time.',
+        _ => 'The phone would not let me read your calendar just now (${code.toLowerCase()}).',
+      };
+
+  static String _squash(String s) => s.toLowerCase().replaceAll(RegExp(r"[^a-z0-9]"), '');
+  static String _stem(String w) => w.endsWith("'s") ? w.substring(0, w.length - 2)
+      : w.length > 4 && w.endsWith('es') ? w.substring(0, w.length - 2)
+      : w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w;
+
+  /// How well an event title answers [name]: 2 = all of it (spacing, case and plurals aside:
+  /// "payday" is "Pay Day", "birthdays" is "Birthday"), 1 = part of it, 0 = none.
+  static (int, int) _fit(String title, String name) {
+    final t = _squash(title);
+    if (t.isEmpty) return (0, 0);
+    final words = name.split(' ').map(_stem).where((w) => w.length > 1).toList();
+    if (words.isEmpty) return (0, 0);
+    if (t.contains(_squash(words.join()))) return (2, words.length);
+    final hits = words.where((w) => t.contains(_squash(w))).toList();
+    if (hits.length == words.length) return (2, hits.length);
+    final strong = hits.where((w) => w.length >= 4).length;
+    return strong > 0 ? (1, hits.length) : (0, 0);
+  }
+
+  /// The answer to [whenAsked]: the next event on the calendar in the coming year whose name
+  /// fits, and the one after it when it repeats. Null when nothing fits and the words did not say
+  /// it is the owner's (another route may know "when is the next full moon").
+  Future<String?> whenIs(({String name, bool mine}) asked, {bool askPermission = true}) async {
+    bool granted;
+    try {
+      granted = await _channel.invokeMethod<bool>('granted') ?? false;
+    } on MissingPluginException {
+      return asked.mine ? 'I can read your calendar only on the phone.' : null;
+    } on PlatformException {
+      granted = false;
+    }
+    if (!granted && askPermission) granted = await _ask();
+    if (!granted) return asked.mine ? accessOffer : null;
+    final from = DateTime(_now().year, _now().month, _now().day);
+    // A year, read in stretches the phone accepts (HaleyCalendarChannel: at most [readDays] a call;
+    // Dec 30, a single year-long read was refused and she said she could not read the calendar).
+    final raw = <Object?>[];
+    for (var day = 0; day < 366; day += readDays) {
+      final start = _plus(from, day), end = _plus(from, day + readDays > 366 ? 366 : day + readDays);
+      try {
+        raw.addAll(await _channel.invokeMethod<List<Object?>>('events', {
+              'from': start.millisecondsSinceEpoch,
+              'to': end.millisecondsSinceEpoch - 1,
+              'most': 1000,
+            }) ??
+            const []);
+      } on PlatformException catch (e) {
+        return refusal(e.code);
+      } on MissingPluginException {
+        return 'I could not read your calendar just now.';
+      }
+    }
+    // An event across the edge of two stretches comes back from both: once is enough.
+    final seen = <String>{};
+    raw.retainWhere((e) => e is! Map || seen.add('${e['id'] ?? e['title']}@${e['begin']}'));
+    final now = _now();
+    final whole = <(DateTime, bool, String)>[];
+    final part = <(DateTime, bool, String, int)>[];
+    for (final e in raw.whereType<Map>()) {
+      if (e['begin'] is! num) continue;
+      final title = '${e['title'] ?? ''}'.trim();
+      final allDay = e['allDay'] == true;
+      final begin = DateTime.fromMillisecondsSinceEpoch((e['begin'] as num).toInt(), isUtc: allDay);
+      final local = allDay ? DateTime(begin.year, begin.month, begin.day, 23, 59) : begin;
+      if (local.isBefore(now)) continue; // already over today
+      final (fit, hits) = _fit(title, asked.name);
+      if (fit == 2) whole.add((begin, allDay, title));
+      if (fit == 1) part.add((begin, allDay, title, hits));
+    }
+    int byTime((DateTime, bool, String) a, (DateTime, bool, String) b) => a.$1.compareTo(b.$1);
+    whole.sort(byTime);
+    String when((DateTime, bool, String) e) {
+      final today = DateTime(now.year, now.month, now.day);
+      final day = DateTime(e.$1.year, e.$1.month, e.$1.day);
+      final away = day.difference(today).inDays;
+      final rel = away == 0 ? 'today' : away == 1 ? 'tomorrow' : 'in $away days';
+      return '${whenSaid(e.$1, e.$2)}${e.$2 ? ', all day' : ''} ($rel)';
+    }
+    if (whole.isNotEmpty) {
+      final first = whole.first;
+      final again = whole.skip(1).where((e) => e.$3.toLowerCase() == first.$3.toLowerCase()).firstOrNull;
+      final others = whole.where((e) => e.$3.toLowerCase() != first.$3.toLowerCase()).map((e) => e.$3).toSet();
+      var say = 'Your next ${first.$3} is ${when(first)}.';
+      if (again != null) say += ' After that, ${when(again)}.';
+      if (others.isNotEmpty) say += ' Also on your calendar: ${others.take(3).join(', ')}.';
+      return say;
+    }
+    if (part.isNotEmpty) {
+      final best = part.map((e) => e.$4).reduce((a, b) => a > b ? a : b);
+      final close = part.where((e) => e.$4 == best).map((e) => (e.$1, e.$2, e.$3)).toList()..sort(byTime);
+      return 'I did not find "${asked.name}" on your calendar. The closest is ${close.first.$3}, ${when(close.first)}.';
+    }
+    return asked.mine ? 'I did not find "${asked.name}" on your calendar in the next 12 months.' : null;
   }
 
   /// A day named by date: "December 12", "Dec 12th", "the 12th of December", "12/15", "on the 15th".
@@ -231,10 +376,11 @@ class HaleyCalendar {
       raw = await _channel.invokeMethod<List<Object?>>('events', {
         'from': from.millisecondsSinceEpoch,
         'to': _plus(from, 60).millisecondsSinceEpoch - 1,
+        'most': 1000, // the default 40 stopped the search after the first 40 events
       });
     } on PlatformException catch (e) {
       return (id: none.id, title: none.title, begin: none.begin, allDay: false,
-          error: e.code == 'LOCKED' ? 'Unlock your phone first.' : 'I could not read your calendar just now.');
+          error: refusal(e.code));
     } on MissingPluginException {
       return (id: none.id, title: none.title, begin: none.begin, allDay: false, error: 'I could not read your calendar just now.');
     }
@@ -417,7 +563,7 @@ class HaleyCalendar {
       });
       if (raw != null) return (events: [for (final e in raw.whereType<Map>()) e.cast<String, Object?>()], error: null);
     } on PlatformException catch (e) {
-      if (e.code == 'LOCKED') return (events: null, error: 'Unlock your phone first.');
+      return (events: null, error: refusal(e.code));
     } on MissingPluginException {
       return (events: null, error: 'I can read your calendar only on the phone.');
     }
@@ -425,6 +571,11 @@ class HaleyCalendar {
   }
 
   Future<String> answer(String said, {bool askPermission = true}) async {
+    final asked = whenAsked(said);
+    if (asked != null) {
+      final found = await whenIs((name: asked.name, mine: true), askPermission: askPermission);
+      if (found != null) return found;
+    }
     bool granted;
     try {
       granted = await _channel.invokeMethod<bool>('granted') ?? false;
@@ -443,9 +594,10 @@ class HaleyCalendar {
       raw = await _channel.invokeMethod<List<Object?>>('events', {
             'from': r.from.millisecondsSinceEpoch,
             'to': _plus(r.from, r.days).millisecondsSinceEpoch - 1,
+            'most': 1000, // the phone's default of 40 would drop the rest of a busy month unsaid
           });
-    } on PlatformException {
-      return 'I could not read your calendar just now.';
+    } on PlatformException catch (e) {
+      return refusal(e.code);
     } on MissingPluginException {
       return 'I could not read your calendar just now.';
     }

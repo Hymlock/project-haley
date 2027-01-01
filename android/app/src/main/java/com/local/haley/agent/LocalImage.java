@@ -135,7 +135,7 @@ final class LocalImage {
         HaleyFit.require(c,HaleyModelCatalog.PICTURE,FLUX);
         final String busy=HaleyModelNeed.words(c,HaleyModelCatalog.PICTURE,"flux2-klein",HaleyModelOffer.Kind.BUSY,"");
         if(!fluxPresent(c))throw HaleyModelStore.missing("The FLUX picture model",FLUX_FOLDER);
-        if(!LocalChat.claim("picture"))throw new IOException(busy);
+        if(!LocalChat.claim(c,"picture"))throw new IOException(busy);
         Bitmap scaled=null,bm=null;File out=null;
         try{
             check();engine();
@@ -259,7 +259,7 @@ final class LocalImage {
         }
         HaleyFit.require(c,HaleyModelCatalog.PICTURE,"sdxs");
         final String busy=HaleyModelNeed.words(c,HaleyModelCatalog.PICTURE,"sdxs",HaleyModelOffer.Kind.BUSY,"");
-        if(!LocalChat.claim("picture"))throw new IOException(busy);
+        if(!LocalChat.claim(c,"picture"))throw new IOException(busy);
         try{
             check();engine();
             stage.accept("Preparing the image model...");

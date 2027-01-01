@@ -73,7 +73,7 @@ public final class GeneratedImageCatalog implements SafExportWriter.Artifacts {
     if (!root.isDirectory() && !root.mkdirs()) throw new IOException("No catalog dir.");
     String id = String.format("g%013d-%s", nowMs, UUID.randomUUID().toString().substring(0, 8));
     String sha = SafExportWriter.sha256(wav);
-    String clean = SafExportWriter.cleanName(label);
+    String clean = SafExportWriter.cleanLabel(label);
     atomicWrite(new File(root, id + ".wav"), wav);
     atomicWrite(new File(root, id + ".meta"),
         (sha + "\n" + nowMs + "\n" + clean + "\n" + knownAudioKind(audioKind) + "\n").getBytes(StandardCharsets.UTF_8));
@@ -90,7 +90,7 @@ public final class GeneratedImageCatalog implements SafExportWriter.Artifacts {
     if (!root.isDirectory() && !root.mkdirs()) throw new IOException("No catalog dir.");
     String id = String.format("g%013d-%s", nowMs, UUID.randomUUID().toString().substring(0, 8));
     String sha = SafExportWriter.sha256(png);
-    String clean = SafExportWriter.cleanName(label);
+    String clean = SafExportWriter.cleanLabel(label);
     atomicWrite(new File(root, id + ".png"), png);
     atomicWrite(new File(root, id + ".meta"),
         (sha + "\n" + nowMs + "\n" + clean + "\n").getBytes(StandardCharsets.UTF_8));
@@ -125,7 +125,7 @@ public final class GeneratedImageCatalog implements SafExportWriter.Artifacts {
     Entry e = meta(id);
     if (e == null) return false;
     atomicWrite(new File(root, id + ".meta"), (e.contentVersion + "\n" + e.createdAtMs + "\n"
-        + SafExportWriter.cleanName(label) + "\n" + e.audioKind + "\n").getBytes(StandardCharsets.UTF_8));
+        + SafExportWriter.cleanLabel(label) + "\n" + e.audioKind + "\n").getBytes(StandardCharsets.UTF_8));
     return true;
   }
 

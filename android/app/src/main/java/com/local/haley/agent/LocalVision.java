@@ -68,7 +68,7 @@ public final class LocalVision {
     static String describe(Context c, byte[] encoded, String question, long id) throws IOException {
         String why = availability(c);
         if (!"ok".equals(why)) throw new IOException(why);
-        if (!LocalChat.claim("vision")) throw new IOException(HaleyModelNeed.words(c, HaleyModelCatalog.VISION, "gemma-vision", HaleyModelOffer.Kind.BUSY, ""));
+        if (!LocalChat.claim(c, "vision")) throw new IOException(HaleyModelNeed.words(c, HaleyModelCatalog.VISION, "gemma-vision", HaleyModelOffer.Kind.BUSY, ""));
         try {
             File model = checked(c, "gemma"), projector = checked(c, "gemma-vision");
             if (model == null || projector == null) {

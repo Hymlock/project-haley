@@ -359,6 +359,10 @@ final class VoiceConversation {
             job.voice = producer;
             java.util.List<String> parts = new java.util.ArrayList<>(HaleySpeechParts.split(job.text));
             java.util.List<short[]> said = new java.util.ArrayList<>();
+            // Numbers only, per part: when its words came, when its voice was ready, when it played.
+            final long began = SystemClock.elapsedRealtime();
+            java.util.List<Long> came = new java.util.ArrayList<>();
+            while (came.size() < parts.size()) came.add(0L);
             java.util.concurrent.Future<GeneratedAudio> next = null;
             for (int i = 0; ; i++) {
                 // Said faster than it is written: wait for the next sentence, a minute and a half at most.
@@ -366,6 +370,7 @@ final class VoiceConversation {
                 while (true) {
                     boolean writing = job.writing(); // asked before the words are taken, so the last are never missed
                     parts.addAll(job.take());
+                    while (came.size() < parts.size()) came.add(SystemClock.elapsedRealtime() - began);
                     if (i < parts.size() || !writing || SystemClock.elapsedRealtime() > waited || !playAllowed(job)) break;
                     keepAlive();
                     SystemClock.sleep(40);
@@ -379,12 +384,18 @@ final class VoiceConversation {
                     catch (java.util.concurrent.TimeoutException working) { if (!playAllowed(job)) return; }
                 }
                 if (!playAllowed(job)) return;
+                final long ready = SystemClock.elapsedRealtime() - began;
                 final String then = i + 1 < parts.size() ? parts.get(i + 1) : null;
                 next = then == null ? null : ahead.submit(() -> playAllowed(job) ? producer.synth(then, replyPace) : null);
                 // A long reply is never ended by the talk's own clock while she is still speaking.
                 if (speech != null && speech.getSampleRate() > 0 && speech.getSamples() != null)
                     waitUntil = Math.max(waitUntil, SystemClock.elapsedRealtime() + 1000L * speech.getSamples().length / speech.getSampleRate() + 5_000L);
-                if (!playPart(job, speech, i == 0, said)) return;
+                final long start = SystemClock.elapsedRealtime() - began;
+                boolean heard = playPart(job, speech, i == 0, said);
+                android.util.Log.i("flutter", "[HaleyChatTiming] voice part=" + i + " chars=" + parts.get(i).length()
+                    + " textMs=" + came.get(i) + " readyMs=" + ready + " playMs=" + start
+                    + " endMs=" + (SystemClock.elapsedRealtime() - began));
+                if (!heard) return;
             }
             finished = !parts.isEmpty();
         } catch (Exception | LinkageError | OutOfMemoryError e) {

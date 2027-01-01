@@ -60,7 +60,7 @@ final class LocalAudio {
     File generate(Context c,String prompt,int seconds,int seed,java.util.function.Consumer<String> stage)throws Exception{
         if(prompt.trim().isEmpty()||seconds<2||seconds>11)throw new IOException("Enter a prompt and a clip length between 2 and 11 seconds.");
         HaleyFit.require(c,HaleyModelCatalog.SOUND,"stable-audio-small");
-        if(!LocalChat.claim("sound"))throw new IOException(HaleyModelNeed.words(c,HaleyModelCatalog.SOUND,"stable-audio-small",HaleyModelOffer.Kind.BUSY,""));
+        if(!LocalChat.claim(c,"sound"))throw new IOException(HaleyModelNeed.words(c,HaleyModelCatalog.SOUND,"stable-audio-small",HaleyModelOffer.Kind.BUSY,""));
         try{
             check();engine();
             stage.accept("Preparing the audio models...");

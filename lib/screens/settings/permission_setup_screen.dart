@@ -128,6 +128,13 @@ const permissionSetupSteps = <PermissionSetupStep>[
   PermissionSetupStep('battery', 'Run in the background',
       'So Android does not stop Haley listening for her wake phrase.',
       'Find Haley, choose "Don\'t optimize" or "Unrestricted".'),
+  // ZTE, Nubia and RedMagic only (owner's RedMagic, Dec 30): on "Automatic" the phone refused to
+  // start Haley again after it closed her, and wake and screen control stayed off.
+  PermissionSetupStep('autoStart', 'Start again by herself',
+      'So Haley comes back by herself when the phone closes her: wake phrase, screen control and the assistant. '
+          'Haley reads this switch through her own shell when it is connected; without it she takes your word.',
+      'Haley opens Battery. Scroll to the app list, tap Haley, then "App optimization". '
+          'Set all three to "Allowed": Auto-start, Secondary launch and Background running. Then come back to Haley.'),
   PermissionSetupStep('assistant', 'Default assistant',
       'So the wake phrase can answer over any app and on the lock screen.',
       'Tap "Digital assistant app" and choose Haley.'),
@@ -142,7 +149,7 @@ const permissionSetupSteps = <PermissionSetupStep>[
   PermissionSetupStep('shizuku', 'Shizuku access', 'For restricted folders on shared storage.',
       'One tap starts Shizuku through Haley\'s own shell, offline too. After a phone restart it needs Wi-Fi or USB once (Wireless debugging on); then it works offline until the next restart. Allow Haley when Shizuku asks. The shell route switch is under Skills.', optional:true),
   PermissionSetupStep('secureSettings', 'Secure settings (one tap)',
-      'So Haley can reconnect her own shell by herself after a phone restart.',
+      'So Haley can reconnect her own shell by herself after a phone restart, when "Keep the shell without Wi-Fi" is on and you are on Wi-Fi.',
       'Tap and Haley grants it through her own shell.'),
   PermissionSetupStep('allFiles', 'All files', 'So Haley can find and manage files anywhere on the phone, and bring in models already in Download by herself.',
       'Turn on "Allow access to manage all files". Skip this to keep Haley inside the folder you chose.',

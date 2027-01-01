@@ -198,7 +198,8 @@ class ProactiveAgentService extends ChangeNotifier {
           id: dedupId,
             title: 'Departure Alert: ${commute.destination}',
             description: commute.spokenSummary,
-            actionGoal: 'Check traffic',
+            // The yes checks the drive to this place, not the drive to work (review Dec 30, #38).
+            actionGoal: 'drive time to ${commute.destination}',
             spokenPrompt: commute.spokenSummary,
             actionLabel: 'View Route',
             timestamp: now,
@@ -221,7 +222,7 @@ class ProactiveAgentService extends ChangeNotifier {
           final timeStr = DateFormat('h:mm a').format(meeting.dateTime);
           final hasLoc = meeting.location != null && meeting.location!.trim().isNotEmpty;
           final spoken = hasLoc
-              ? "Pardon the interruption. You have an upcoming event, '${meeting.title}', at $timeStr located at ${meeting.location}. Would you like me to check traffic and route navigation?"
+              ? "Pardon the interruption. You have an upcoming event, '${meeting.title}', at $timeStr located at ${meeting.location}. Would you like me to check the drive there?"
               : "Pardon the interruption. You have an upcoming event, '${meeting.title}', scheduled for $timeStr. Would you like me to prepare your briefing?";
 
           final begin = meeting.dateTime.millisecondsSinceEpoch;
@@ -231,7 +232,7 @@ class ProactiveAgentService extends ChangeNotifier {
           id: dedupId,
             title: 'Upcoming Meeting: ${meeting.title}',
             description: 'Scheduled for $timeStr${hasLoc ? ' (${meeting.location})' : ''}.',
-            actionGoal: hasLoc ? 'Check traffic' : 'Show calendar',
+            actionGoal: hasLoc ? 'drive time to ${meeting.location!.trim()}' : 'Show calendar',
             spokenPrompt: spoken,
             actionLabel: 'Review',
             timestamp: now,

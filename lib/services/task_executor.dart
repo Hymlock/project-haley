@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'haley_bubble.dart';
 import 'haley_sealed_prefs.dart';
+import 'haley_questions.dart';
+import 'haley_name_match.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -477,6 +479,8 @@ class TaskExecutor extends ChangeNotifier {
       _log(ChatMessage.error('Another task is already running.'));
       return TaskStatus.failed;
     }
+    _goalNow = goal;
+    _offlineNow = offline;
     _narrate = narrate;
     // A reply to a waiting read-back ("Save ...? Say yes to save.") answers it;
     // it is not a new goal to plan from scratch.
@@ -1102,7 +1106,57 @@ class TaskExecutor extends ChangeNotifier {
   // Action dispatch
   // ------------------------------------------------------------------
 
+  /// A step whose tool asked the owner something (a question with yes and no, or names to pick
+  /// from) ends the plan there: the question is put to the owner, never answered by running the
+  /// step again (Dec 30: a model change "succeeded" with an offer three times over).
+  String? _goalNow;
+  bool _offlineNow = false;
+
+  /// The step [done] asked the owner to pick a name (which of two apps called Clock, which
+  /// contact): once they pick and it is done, the rest of [goal] carries on, planned again from
+  /// there (Dec 30: "open the Clock app and show me the timer" ended at the question).
+  void _carryOnAfterPick(String goal, TaskStep done, bool offline) {
+    final steps = [for (final s in _executedSteps) '${s.action} ${_briefParams(s)}'.trim(), '${done.action} ${_briefParams(done)}'.trim()];
+    HaleyNameMatch.instance.carryOn((picked) async {
+      if (isBusy || HaleyExperience.locked) return null;
+      if (!offline && !await screenControlOn()) return 'Turn on Haley Screen Control in Permissions, and I can do the rest in your apps.';
+      final rest = '$goal\n\nAlready done for this request: ${steps.join('; ')}. The owner then chose: $picked '
+          'Do only what is left of the request, without repeating those steps.';
+      // Stopped by "stop", the stop button or a lock, like any run in the apps.
+      final status = await executeTask(rest, offline: offline, quiet: _quiet,
+          foregroundTurnActive: () => !HaleyExperience.locked && !_cancelRequested);
+      return switch (status) {
+        TaskStatus.success => ownerPrompt ?? 'Done.',
+        TaskStatus.waitingForOwner => ownerPrompt ?? 'I need your input to continue.',
+        TaskStatus.cancelled => 'I stopped that task.',
+        _ => ownerPrompt ?? 'I could not finish the rest of that in the app. What I had already done there stays.',
+      };
+    });
+  }
+
   Future<bool> _performAction(
+    TaskStep step, List<ScreenNode> nodes, {
+    OfficeEditorPresenter? presentOfficeEditor,
+    bool Function()? documentTurnActive,
+    bool Function()? mediaTurnActive,
+    String? ownerChartRecipient,
+  }) async {
+    final before = HaleyQuestions.choicesOf;
+    final picking = HaleyNameMatch.instance.questionId;
+    final ok = await _performStep(step, nodes, presentOfficeEditor: presentOfficeEditor, documentTurnActive: documentTurnActive,
+        mediaTurnActive: mediaTurnActive, ownerChartRecipient: ownerChartRecipient);
+    if (ownerPrompt == null && HaleyQuestions.choicesOf != before &&
+        (HaleyQuestions.instance.current != null || HaleyQuestions.choices.isNotEmpty)) {
+      ownerPrompt = _lastToolNote ?? 'I need your answer before I go on.';
+    }
+    final asking = HaleyNameMatch.instance.questionId;
+    if (ownerPrompt != null && asking != null && asking != picking && _goalNow != null) {
+      _carryOnAfterPick(_goalNow!, step, _offlineNow);
+    }
+    return ok;
+  }
+
+  Future<bool> _performStep(
     TaskStep step, List<ScreenNode> nodes, {
     OfficeEditorPresenter? presentOfficeEditor,
     bool Function()? documentTurnActive,
@@ -1165,6 +1219,13 @@ class TaskExecutor extends ChangeNotifier {
               step.stringParam('app') ?? step.stringParam('package') ?? '';
           final launched = await _apps.launch(query);
           if (launched == null) {
+            // Several apps go by that name and none is the phone's own for it: the owner is asked
+            // which, once, and the pick opens and is remembered. Never "not there" when it is.
+            final which = await _apps.askShared(query);
+            if (which != null) {
+              ownerPrompt = which;
+              return false;
+            }
             // The planner gets the real names back, so its next step can use one; with nothing
             // close the owner hears so at once (Dec 12: it tried "Google Drive" twice, 58 s).
             final close = await _apps.closeApps(query);
@@ -1441,7 +1502,7 @@ class TaskExecutor extends ChangeNotifier {
       );
     }
     await SystemControlService.instance.notify(
-      'Haley: ${status.name}',
+      'Haley: ${status.label}',
       '$goal\n$summary',
     );
 
@@ -1468,7 +1529,12 @@ class RepeatedFailure {
     final count = (_counts[key] ?? 0) + 1;
     _counts[key] = count;
     if (count < 2) return null;
-    final why = (note ?? '').trim();
+    // A note written for the model ("media_audio_generate seconds must be between 2 and 11") is
+    // not read to the owner; a plain one ("No file named a.xlsx.") is (review Dec 30, #22). The
+    // model's note stays in the steps log and diagnostics.
+    final note0 = (note ?? '').trim();
+    final why = RegExp(r'[_{}<>=\[\]]|\b[a-z]+[A-Z][a-z]').hasMatch(note0) ? '' : note0;
+    if (why.isEmpty && note0.isNotEmpty) debugPrint('[TaskExecutor] ${step.action} failed twice: $note0');
     final what = step.action.replaceAll('_', ' ');
     return why.isEmpty
         ? "I tried to $what twice and it didn't work. What would you like me to do instead?"

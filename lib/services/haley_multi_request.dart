@@ -13,6 +13,7 @@
 // for the planner. Explicit "brain dump" requests use the same queue.
 
 import 'haley_heard.dart';
+import 'haley_standard_commands.dart';
 import 'haley_volume.dart';
 import 'owner_memory.dart';
 
@@ -188,7 +189,10 @@ final class HaleyMultiRequest {
         continue;
       }
       // "open youtube" + "search for cats" stays one planner goal.
-      if (steps.isNotEmpty && _openApp.hasMatch(_norm(steps.last)) && !_standalone(_norm(p))) {
+      // "Open the clock app and show me the timer": a step that one of her own routes does by
+      // itself is its own request, so each runs the way it runs alone (phone, Dec 30: the two
+      // as one went to no route at all). Words those routes take whole stay whole.
+      if (steps.isNotEmpty && _openApp.hasMatch(_norm(steps.last)) && !_standalone(_norm(p)) && !_doneAlone(steps.last, p)) {
         steps[steps.length - 1] = '${steps.last} and $p';
         continue;
       }
@@ -271,6 +275,25 @@ final class HaleyMultiRequest {
     if (current.isNotEmpty) out.add(current.join(' '));
     return out;
   }
+
+  static final _commands = HaleyStandardCommands();
+
+  /// [step] after [open] is one her own phone routes do as it is, and the two together are not.
+  static bool _doneAlone(String open, String step) {
+    try {
+      // "Open Chrome and go to example.com": the page belongs in that browser.
+      if (HaleyHeard.literalWebAddress(step) != null) return false;
+      return _commands.wants(step) && !_commands.wants('$open and $step');
+    } on Object {
+      return false;
+    }
+  }
+
+  /// "Open the clock app" then steps her own phone routes do alone ("show me the timer"): quick,
+  /// in that order, one answer, never the queue card.
+  static bool opensThenOwn(List<String> parts) =>
+      parts.length >= 2 && _openApp.hasMatch(_norm(parts.first)) &&
+      parts.skip(1).every((p) => _doneAlone(parts.first, p));
 
   /// A step that makes sense on its own even right after "open (app)".
   static bool _standalone(String s) => RegExp(

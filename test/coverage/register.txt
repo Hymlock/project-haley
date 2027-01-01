@@ -518,7 +518,7 @@ pc.link | sync with my PC | pc_link | pc_link
 ! 2026-12-13 setting: Personality/Self-evolve: suggest new lines has no verified example
 ! 2026-12-14 setting: Personality/Short answers has no verified example
 ! 2026-12-13 setting: Phone tools/Anti-theft watch has no verified example
-! 2026-12-13 setting: Phone tools/Code Black: fake crash lock has no verified example
+! 2026-12-13 setting: Phone tools/Code Black: lockdown screen has no verified example
 ! 2026-12-13 setting: Phone tools/Floating Haley bubble has no verified example
 ! 2026-12-13 setting: Phone tools/Live interpreter has no verified example
 ! 2026-12-13 setting: Phone tools/Phone details has no verified example

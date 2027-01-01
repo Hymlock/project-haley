@@ -9,6 +9,15 @@
 #include <cstdio>
 #include <ctime>
 #include <cmath>
+#include <fstream>
+#include <sstream>
+#include <thread>
+#include <sys/mman.h>
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <cstdlib>
+#include <unistd.h>
 #include "llama.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"
@@ -19,13 +28,16 @@
 #include "nlohmann/json.hpp"
 
 static std::atomic<jlong> cancelled{0};
+static std::atomic<long> cancelEpoch{0};  // a bump stops every job that began before it
+static std::atomic<long> pagesInGen{0};  // a bump stops the read-in that runs (stop, a new owner, a release)
 static std::mutex inference;
 static std::once_flag ready;
 using Clock = std::chrono::steady_clock;
 struct Job {
     jlong id;
     Clock::time_point deadline;
-    bool was_cancelled() const { return cancelled.load() == id; }
+    long epoch = cancelEpoch.load();
+    bool was_cancelled() const { return cancelled.load() == id || cancelEpoch.load() != epoch; }
     bool expired() const { return Clock::now() >= deadline; }
     bool stop() const { return was_cancelled() || expired(); }
 };
@@ -105,6 +117,15 @@ static std::atomic<bool> cpuOnly{false};
 extern "C" JNIEXPORT void JNICALL Java_com_local_haley_agent_LocalChat_setCpuOnlyNative(JNIEnv *, jclass, jboolean on) {
     cpuOnly.store(on == JNI_TRUE);
 }
+extern "C" JNIEXPORT void JNICALL Java_com_local_haley_agent_LocalChat_cancelAllNative(JNIEnv *, jclass) {
+    cancelEpoch.fetch_add(1);
+    pagesInGen.fetch_add(1);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_local_haley_agent_LocalChat_stopPagesInNative(JNIEnv *, jclass) {
+    pagesInGen.fetch_add(1);
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_local_haley_agent_LocalChat_cancelNative(JNIEnv *, jclass, jlong id) {
     cancelled.store(id);
 }
@@ -129,6 +150,7 @@ using ChatModel = std::unique_ptr<llama_model, decltype(&llama_model_free)>;
 using ChatContext = std::unique_ptr<llama_context, decltype(&llama_free)>;
 
 using ChatEars = std::unique_ptr<mtmd_context, decltype(&mtmd_free)>;
+struct OwnedBatch { llama_batch b; ~OwnedBatch() { llama_batch_free(b); } };
 
 struct PlannerCache {
     jlong lease = 0;
@@ -140,7 +162,15 @@ struct PlannerCache {
     // The model's own hearing (its audio encoder), kept with the model it belongs to.
     ChatEars ears{nullptr, mtmd_free};
     std::string earsPath;
+    // Two prompts stay read, each in its own sequence of the one context: the skill router's
+    // question and the answer, asked one after the other for every request, would otherwise wipe
+    // each other. A next prompt that starts with the same pieces as one of them reads only what
+    // follows them (the same as reading them again).
+    std::vector<llama_token> kept[2];
+    int lastSlot = 0;
+    void forget() { kept[0].clear(); kept[1].clear(); }
     void reset() {
+        forget();
         ears.reset();
         earsPath.clear();
         context.reset();
@@ -156,13 +186,30 @@ struct PlannerStepCleanup {
     PlannerCache *cache;
     llama_context *context = nullptr;
     bool succeeded = false;
+    // A finished chat answer keeps its prompt and what it wrote read, in its [slot], for the next prompt.
+    std::vector<llama_token> keep;
+    int slot = -1;  // -1: this call kept nothing apart, and the whole cache is wiped after it
     ~PlannerStepCleanup() {
         if (context) llama_set_abort_callback(context, nullptr, nullptr);
         if (!cache) return;
         if (context) {
-            // Reuse allocations and weights, never a previous prompt or KV data. A stopped or
-            // failed answer keeps the loaded model too: only its prompt state is wiped.
-            llama_memory_clear(llama_get_memory(context), true);
+            // Reuse allocations and weights. Only a finished answer's own sequence stays, cut back
+            // to exactly what was read; a stopped or failed one, or anything the cache cannot cut
+            // back, is wiped (its sequence, or all of it) and keeps only the loaded model.
+            auto *memory = llama_get_memory(context);
+            const auto at = static_cast<llama_pos>(keep.size());
+            if (slot < 0) {
+                llama_memory_clear(memory, true);
+                cache->forget();
+            } else if (succeeded && at > 0 && llama_memory_seq_rm(memory, slot, at, -1)
+                    && llama_memory_seq_pos_min(memory, slot) == 0 && llama_memory_seq_pos_max(memory, slot) == at - 1) {
+                cache->kept[slot] = std::move(keep);
+            } else if (llama_memory_seq_rm(memory, slot, 0, -1)) {
+                cache->kept[slot].clear();
+            } else {
+                llama_memory_clear(memory, true);
+                cache->forget();
+            }
         } else {
             cache->reset();
         }
@@ -173,6 +220,7 @@ static jbyteArray generateChat(JNIEnv *e, jbyteArray path, jbyteArray prompt,
     jint tokens, jint threads, jlong id, jlongArray stats, jbyteArray compact = nullptr,
     jlong lease = 0, int window = 1024, int temperature = 0) {
     ChatTiming timing{e, stats};
+    pagesInGen.fetch_add(1);  // whoever needs the model next goes first: a read-back holding it stops
     std::lock_guard<std::mutex> lock(inference);
     Job job{id, Clock::now() + std::chrono::minutes(5)};
     try {
@@ -225,8 +273,13 @@ static jbyteArray generateChat(JNIEnv *e, jbyteArray path, jbyteArray prompt,
         cp.offload_kqv = !onCpu;
         cp.op_offload = !onCpu;
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
-        if (ctx && llama_n_ctx(ctx.get()) != cp.n_ctx) ctx.reset();
-        if (!ctx) ctx.reset(llama_init_from_model(model.get(), cp));
+        // The whole window for sliding-window layers too, so a kept prompt can be cut back; two
+        // sequences in one shared cache of the same size (no more memory than one).
+        cp.swa_full = lease > 0;
+        cp.n_seq_max = lease > 0 ? 2 : 1;
+        cp.kv_unified = true;
+        if (ctx && (llama_n_ctx(ctx.get()) != cp.n_ctx || llama_n_seq_max(ctx.get()) != cp.n_seq_max)) { ctx.reset(); plannerCache.forget(); }
+        if (!ctx) { ctx.reset(llama_init_from_model(model.get(), cp)); plannerCache.forget(); }
         else llama_set_n_threads(ctx.get(), threadCount, threadCount);
         timing.values[9] = cp.n_threads;
         timing.mark(2);
@@ -258,10 +311,60 @@ static jbyteArray generateChat(JNIEnv *e, jbyteArray path, jbyteArray prompt,
         timing.values[7] = n > 0 ? n : -static_cast<jlong>(n);
         if (n <= 0) return reply(e, "Prompt exceeds available model context", false);
         timing.start();
-        for (int at = 0; at < n; at += 256) {
-            if (job.stop() || llama_decode(ctx.get(), llama_batch_get_one(ids.data() + at, std::min(256, n-at))))
+        // The start this prompt shares with the one still cached is not read again; at least the
+        // last piece is always read, so the answer starts from fresh logits.
+        int same = 0, slot = 0;
+        auto *memory = llama_get_memory(ctx.get());
+        if (lease && llama_n_seq_max(ctx.get()) >= 2) {
+            // The sequence that shares the longest start with this prompt; with none, the one
+            // used longer ago, so the other prompt stays read.
+            int shared[2] = {0, 0};
+            for (int k = 0; k < 2; ++k) {
+                const auto &kept = plannerCache.kept[k];
+                const int most = std::min(static_cast<int>(kept.size()), n - 1);
+                while (shared[k] < most && kept[shared[k]] == ids[shared[k]]) ++shared[k];
+            }
+            slot = shared[0] == shared[1] ? 1 - plannerCache.lastSlot : (shared[1] > shared[0] ? 1 : 0);
+            same = shared[slot];
+            // Both share one cache: the other sequence is dropped when this one needs its room.
+            const int other = 1 - slot;
+            const int need = n + std::clamp(static_cast<int>(tokens), 1, 1024) + 64;
+            if (static_cast<int>(plannerCache.kept[other].size()) + need > static_cast<int>(llama_n_ctx(ctx.get()))) {
+                if (!llama_memory_seq_rm(memory, other, 0, -1)) { llama_memory_clear(memory, true); same = 0; plannerCache.forget(); }
+                plannerCache.kept[other].clear();
+            }
+            if (same == 0 || !llama_memory_seq_rm(memory, slot, same, -1) || llama_memory_seq_pos_min(memory, slot) != 0
+                    || llama_memory_seq_pos_max(memory, slot) != same - 1) {
+                if (!llama_memory_seq_rm(memory, slot, 0, -1)) { llama_memory_clear(memory, true); plannerCache.forget(); }
+                same = 0;
+            }
+            plannerCache.kept[slot].clear(); // nothing is kept while this answer changes its sequence
+            plannerCache.lastSlot = slot;
+            cleanup.slot = slot;
+        } else if (lease) {
+            llama_memory_clear(memory, true);
+            plannerCache.forget();
+        }
+        OwnedBatch owned{llama_batch_init(256, 0, 1)};
+        auto &batch = owned.b;
+        // Pieces [at, at+count) of [ids] at their own positions in [slot]; logits for the last only.
+        auto feed = [&](const llama_token *pieces, int at, int count) {
+            batch.n_tokens = count;
+            for (int k = 0; k < count; ++k) {
+                batch.token[k] = pieces[k];
+                batch.pos[k] = at + k;
+                batch.n_seq_id[k] = 1;
+                batch.seq_id[k][0] = slot;
+                batch.logits[k] = k == count - 1;
+            }
+            return llama_decode(ctx.get(), batch);
+        };
+        for (int at = same; at < n; at += 256) {
+            if (job.stop() || feed(ids.data() + at, at, std::min(256, n-at)))
                 return reply(e, job.stop() ? "Stopped" : "Could not read prompt", false);
         }
+        int written = n;
+        if (lease && !compact) cleanup.keep.assign(ids.begin(), ids.begin() + n);
         timing.mark(4);
         timing.start();
         using Sampler = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
@@ -309,10 +412,13 @@ static jbyteArray generateChat(JNIEnv *e, jbyteArray path, jbyteArray prompt,
                 out.append(chunk.data(), chunk.size());
             }
             if (out.size() > (limit > 192 ? 32768 : 8192) || i+1 >= limit) break;
-            if (llama_decode(ctx.get(), llama_batch_get_one(&token, 1))) {
+            if (feed(&token, written, 1)) {
                 if (may_keep_partial()) break;
                 return reply(e, job.stop() ? "Stopped" : "Could not complete inference", false);
             }
+            ++written;
+            // What it wrote is read in the cache too: a further stretch that goes on from it reads none of it again.
+            if (!cleanup.keep.empty()) cleanup.keep.push_back(token);
         }
         timing.mark(5);
         if (job.was_cancelled()) return reply(e, "Stopped", false);
@@ -376,6 +482,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_local_haley_agent_LocalChat_hea
     jint tokens, jint threads, jlong id, jlongArray stats, jlong lease) {
     if (lease <= 0 || !stats || e->GetArrayLength(stats) != 10 || !pcm) return reply(e, "Invalid hearing request", false);
     ChatTiming timing{e, stats};
+    pagesInGen.fetch_add(1);  // whoever needs the model next goes first: a read-back holding it stops
     std::lock_guard<std::mutex> lock(inference);
     Job job{id, Clock::now() + std::chrono::minutes(1)};
     try {
@@ -418,9 +525,11 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_local_haley_agent_LocalChat_hea
         cp.offload_kqv = !onCpu;
         cp.op_offload = !onCpu;
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
-        if (ctx && llama_n_ctx(ctx.get()) != cp.n_ctx) ctx.reset();
+        if (ctx && (llama_n_ctx(ctx.get()) != cp.n_ctx || llama_n_seq_max(ctx.get()) != 1)) ctx.reset();
         if (!ctx) ctx.reset(llama_init_from_model(model.get(), cp));
         else llama_set_n_threads(ctx.get(), threadCount, threadCount);
+        plannerCache.forget(); // hearing reads from the start of sequence 0: no kept prompt stays
+        if (ctx) llama_memory_clear(llama_get_memory(ctx.get()), true);
         timing.values[9] = cp.n_threads;
         timing.mark(2);
         if (!ctx) return reply(e, "Not enough memory to start model", false);
@@ -490,8 +599,174 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_local_haley_agent_LocalChat_hea
     } catch (...) { return reply(e, "Local hearing did not complete", false); }
 }
 
+// The kept model's file as it is mapped in this process: read-only ranges of that file only (no
+// engine buffer, cache or anything written is ever among them), page-aligned as the kernel gives them.
+struct ModelRange { uintptr_t first; size_t second; off_t offset; };
+static std::vector<ModelRange> modelRanges(const std::string &path) {
+    std::vector<ModelRange> out;
+    const auto slash = path.find_last_of('/');
+    const std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+    if (name.empty()) return out;
+    struct stat st{};
+    const unsigned long long want_inode = stat(path.c_str(), &st) == 0 ? static_cast<unsigned long long>(st.st_ino) : 0;
+    if (want_inode == 0) return out;  // the file is gone: nothing of it is let go
+    std::ifstream maps("/proc/self/maps");
+    std::string line;
+    while (std::getline(maps, line)) {
+        std::istringstream in(line);
+        std::string span, perms, offset, dev, inode, file;
+        if (!(in >> span >> perms >> offset >> dev >> inode)) continue;
+        std::getline(in, file);
+        const auto start = file.find_first_not_of(' ');
+        if (start == std::string::npos) continue;
+        file = file.substr(start);
+        // Only the read-only shared file mapping llama.cpp makes (PROT_READ, MAP_SHARED): never private memory.
+        if (perms.size() < 4 || perms[0] != 'r' || perms[1] != '-' || perms[3] != 's') continue;
+        if (want_inode != 0 && std::strtoull(inode.c_str(), nullptr, 10) != want_inode) continue;
+        if (file.size() < name.size() + 1 || file.compare(file.size() - name.size(), name.size(), name) != 0
+                || file[file.size() - name.size() - 1] != '/') continue;
+        const auto dash = span.find('-');
+        if (dash == std::string::npos) continue;
+        const uintptr_t a = std::strtoull(span.substr(0, dash).c_str(), nullptr, 16), b = std::strtoull(span.substr(dash + 1).c_str(), nullptr, 16);
+        if (b > a) out.push_back({a, b - a, static_cast<off_t>(std::strtoull(offset.c_str(), nullptr, 16))});
+    }
+    return out;
+}
+
+// Between answers the mapped model file is let go from this process (MADV_DONTNEED on its read-only
+// file mapping): Android keeps the pages in its file cache while it has room, and the next answer
+// maps them back from there. Only when the engine is idle; -1 when it is busy. Returns the bytes let go.
+extern "C" JNIEXPORT jlong JNICALL Java_com_local_haley_agent_LocalChat_dropModelPagesNative(JNIEnv *, jclass) try {
+    std::unique_lock<std::mutex> lock(inference, std::try_to_lock);
+    if (!lock.owns_lock()) return -1;
+    if (!plannerCache.model || plannerCache.path.empty()) return 0;
+    jlong total = 0;
+    for (const auto &r : modelRanges(plannerCache.path)) {
+        if (madvise(reinterpret_cast<void *>(r.first), r.second, MADV_DONTNEED) == 0) total += static_cast<jlong>(r.second);
+    }
+    return total;
+} catch (...) { return -1; }
+
+// How much of the kept model file is in memory, in thousandths. With [waitMs] > 0 what is missing is
+// read back once, in whole pieces, within that time, so the first answer after a load or a long rest
+// does not crawl on pages from storage. -2: no model kept.
+extern "C" JNIEXPORT jint JNICALL Java_com_local_haley_agent_LocalChat_modelPagesInNative(JNIEnv *, jclass, jint waitMs) try {
+    std::string path;
+    {
+        std::unique_lock<std::mutex> lock(inference, std::try_to_lock);
+        if (!lock.owns_lock()) return -1;  // an answer runs: it is bringing the pages in itself
+        if (!plannerCache.model) return -2;
+        path = plannerCache.path;
+    }
+    const long gen = pagesInGen.load();
+    const auto stopped = [&] { return pagesInGen.load() != gen; };
+    const auto ranges = modelRanges(path);
+    if (ranges.empty()) return -2;
+    const long page = sysconf(_SC_PAGESIZE);
+    auto measure = [&](bool ask) {
+        size_t in = 0, all = 0;
+        std::vector<unsigned char> vec;
+        for (const auto &r : ranges) {
+            const size_t pages = (r.second + page - 1) / page;
+            vec.assign(pages, 0);
+            if (mincore(reinterpret_cast<void *>(r.first), r.second, vec.data()) != 0) continue;
+            all += pages;
+            size_t runStart = 0; bool inRun = false;
+            for (size_t k = 0; k <= pages; ++k) {
+                const bool missing = k < pages && !(vec[k] & 1);
+                if (k < pages && !missing) ++in;
+                if (!ask) continue;
+                if (missing && !inRun) { runStart = k; inRun = true; }
+                if (!missing && inRun) {
+                    madvise(reinterpret_cast<void *>(r.first + runStart * page), (k - runStart) * page, MADV_WILLNEED);
+                    inRun = false;
+                }
+            }
+        }
+        return all == 0 ? 0 : static_cast<int>(in * 1000 / all);
+    };
+    int now = measure(false);
+    const auto until = Clock::now() + std::chrono::milliseconds(std::max(0, static_cast<int>(waitMs)));
+    // What is missing is read in whole 8 MB pieces, never page by page: after a picture the phone
+    // had dropped pages all over the file, and reading only the missing runs (thousands of small
+    // reads) brought back almost nothing in 20 s (RedMagic, Dec 31 7:56 PM). The kernel is first
+    // asked to read every such piece ahead, in large requests of its own, then each is read plainly.
+    if (waitMs > 0 && now < 990 && !stopped()) {
+        const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+        if (fd >= 0) {
+            constexpr size_t PIECE = 8u << 20;
+            const size_t perPiece = std::max<size_t>(1, PIECE / page);
+            std::vector<unsigned char> vec;
+            struct Want { off_t offset; size_t length; uintptr_t address; };
+            std::vector<Want> wanted;
+            for (const auto &r : ranges) {
+                const size_t pages = (r.second + page - 1) / page;
+                vec.assign(pages, 0);
+                if (mincore(reinterpret_cast<void *>(r.first), r.second, vec.data()) != 0) continue;
+                for (size_t k = 0; k < pages; k += perPiece) {
+                    const size_t end = std::min(pages, k + perPiece);
+                    bool missing = false;
+                    for (size_t j = k; j < end && !missing; ++j) missing = !(vec[j] & 1);
+                    if (!missing) continue;
+                    const size_t len = std::min(end * page, r.second) - k * page;
+                    wanted.push_back({r.offset + static_cast<off_t>(k * page), len, r.first + k * page});
+                }
+            }
+            // Read-ahead is asked for a little ahead of the reads only (16 pieces, 128 MB), so the
+            // stop and the time limit hold between calls and nothing read is pushed out by the
+            // hints (review Dec 31).
+            constexpr size_t AHEAD = 16;
+            size_t hinted = 0;
+            // Brought in through the mapping itself, one touch a page, so the pages are hers again:
+            // pages only read into the cache stay unmapped, and the phone's own reclaim took them back
+            // as fast as they came (RedMagic, Dec 31: 1 GB missing, 4 thousandths back in 20 s, while
+            // the same storage reads 1.2 GB/s). The model is held while it is touched, so it cannot be
+            // let go underneath; when it is busy, the plain read below is used instead.
+            std::unique_lock<std::mutex> held(inference, std::try_to_lock);
+            bool touch = held.owns_lock() && plannerCache.model && plannerCache.path == path;
+            if (touch) {  // still the very mapping the pieces were measured in
+                const auto again = modelRanges(path);
+                touch = again.size() == ranges.size();
+                for (size_t k = 0; touch && k < again.size(); ++k)
+                    touch = again[k].first == ranges[k].first && again[k].second == ranges[k].second && again[k].offset == ranges[k].offset;
+            }
+            if (!touch && held.owns_lock()) held.unlock();
+            std::vector<char> piece(touch ? 0 : PIECE);
+            volatile unsigned char sink = 0;
+            for (size_t i = 0; i < wanted.size(); ++i) {
+                if (Clock::now() >= until || stopped()) break;
+                for (; hinted < wanted.size() && hinted < i + AHEAD; ++hinted)
+                    posix_fadvise(fd, wanted[hinted].offset, static_cast<off_t>(wanted[hinted].length), POSIX_FADV_WILLNEED);
+                if (touch) {
+                    const auto *at = reinterpret_cast<const volatile unsigned char *>(wanted[i].address);
+                    for (size_t b = 0; b < wanted[i].length; b += page) {
+                        sink = sink + at[b];
+                        if ((b / page & 255) == 255 && stopped()) break;  // a stop or a new owner, within a piece too
+                    }
+                    continue;
+                }
+                ssize_t r;
+                do { r = pread(fd, piece.data(), wanted[i].length, wanted[i].offset); } while (r < 0 && errno == EINTR);
+                if (r < 0) break;
+            }
+            (void) sink;
+            close(fd);
+        }
+        now = measure(false);
+    }
+    return now;  // read once; no waiting after it, the answer brings in whatever is still missing
+} catch (...) { return -1; }
+
+// Whether the chat model is still loaded under [lease]: a stopped or failed call keeps it.
+extern "C" JNIEXPORT jboolean JNICALL Java_com_local_haley_agent_LocalChat_chatHeldNative(JNIEnv *, jclass, jlong lease) {
+    pagesInGen.fetch_add(1);  // whoever needs the model next goes first: a read-back holding it stops
+    std::lock_guard<std::mutex> lock(inference);
+    return lease > 0 && plannerCache.lease == lease && plannerCache.model ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL Java_com_local_haley_agent_LocalChat_releasePlannerNative(
     JNIEnv *, jclass, jlong lease) {
+    pagesInGen.fetch_add(1);  // whoever needs the model next goes first: a read-back holding it stops
     std::lock_guard<std::mutex> lock(inference);
     if (lease > 0 && plannerCache.lease == lease) plannerCache.reset();
 }
@@ -499,6 +774,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_local_haley_agent_LocalChat_releasePl
 extern "C" JNIEXPORT jbyteArray JNICALL Java_com_local_haley_agent_LocalVision_describeNative(
     JNIEnv *e, jclass, jbyteArray model_path, jbyteArray projection_path,
     jbyteArray question, jbyteArray pixels, jint width, jint height, jlong id) {
+    pagesInGen.fetch_add(1);  // whoever needs the model next goes first: a read-back holding it stops
     std::lock_guard<std::mutex> lock(inference);
     Job job{id, Clock::now() + std::chrono::minutes(3)};
     try {
@@ -548,7 +824,9 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_local_haley_agent_LocalVision_d
         const int budget = haley::vision_budget(cp.n_ctx, past);
         bool finished = false;
         for (int i = 0; i <= budget; ++i) {
-            if (job.stop()) return reply(e, "Vision stopped", false);
+            if (job.was_cancelled()) return reply(e, "Vision stopped", false);
+            if (job.expired()) break; // the time is up: what was written is said, as cut short
+
             auto token = sample_no_loop(sampler.get(), ctx.get(), vocab, guard);
             if (llama_vocab_is_eog(vocab, token)) { finished = true; break; }
             if (i == budget) break;
@@ -556,9 +834,13 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_local_haley_agent_LocalVision_d
             const int size = llama_token_to_piece(vocab, token, piece, sizeof(piece), 0, false);
             if (size < 0 || out.size() + size > haley::vision_bytes) break;
             if (size > 0) out.append(piece, size);
-            if (llama_decode(ctx.get(), llama_batch_get_one(&token, 1))) return reply(e, "Could not finish image inference", false);
+            if (llama_decode(ctx.get(), llama_batch_get_one(&token, 1))) {
+                // The deadline stops decoding here too: what was written is kept, as cut short.
+                if (job.expired() && !job.was_cancelled()) break;
+                return reply(e, "Could not finish image inference", false);
+            }
         }
-        if (job.stop()) return reply(e, "Vision stopped", false);
+        if (job.was_cancelled()) return reply(e, "Vision stopped", false);
         if (!finished) out = haley::partial_vision(out);
         return reply(e, out.empty() ? "No description produced" : out, !out.empty());
     } catch (...) { return reply(e, "Local vision inference did not complete", false); }
@@ -566,6 +848,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_local_haley_agent_LocalVision_d
 
 extern "C" JNIEXPORT jboolean JNICALL Java_com_local_haley_agent_LocalChat_validateQwenNative(
     JNIEnv *e, jclass, jbyteArray path, jlong id) {
+    pagesInGen.fetch_add(1);  // whoever needs the model next goes first: a read-back holding it stops
     std::lock_guard<std::mutex> lock(inference);
     Job job{id, Clock::now() + std::chrono::minutes(2)};
     try {

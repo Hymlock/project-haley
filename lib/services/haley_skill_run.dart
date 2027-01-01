@@ -254,6 +254,7 @@ final class HaleyConsult {
 /// The router's question, the same from the wake card and from her screen: which ONE skill is meant,
 /// asked of the model the owner put first. Null when no skill is anywhere near the words.
 /// [talkFirst]: words that are near nothing are not asked about, so plain talk is not kept waiting.
+/// The wake card and her screen both ask it so.
 /// [mayLoad]: the phone's model may be loaded for it. [mayOnline] false: these words stay on the phone.
 Future<SkillPick?> pickSkill(String said, {String screen = 'home screen', Iterable<String> onScreen = const [], Future<List<String>> Function()? apps,
     HaleyConsult? conversation, bool talkFirst = false, bool mayOnline = true, bool Function()? mayLoad, Future<String> Function(String system, String prompt)? ask}) async {
@@ -279,7 +280,10 @@ Future<SkillPick?> pickSkill(String said, {String screen = 'home screen', Iterab
   }
   final found = await HaleySkillRouter.candidates(said, onScreen: onScreen);
   final short = found.of;
-  if (short.isEmpty && cued == null || talkFirst && cued == null && !found.near) return null;
+  // Near nothing in meaning (the small model scored every skill) and cued by none: plain talk, so no
+  // model is asked which skill it is (RedMagic, Dec 30: 15 s of that before a story was begun). With no
+  // scores (that model not ready) the router is still asked, so a loosely put request is not lost.
+  if (short.isEmpty && cued == null || talkFirst && cued == null && !found.near && found.scored) return null;
   if (cued != null && !short.contains(cued)) short.add(cued);
   var loaded = true;
   SkillPick none(String why, {required bool noModel}) => (pick: null, cued: cued, of: short, near: found.near, why: why, noModel: noModel);

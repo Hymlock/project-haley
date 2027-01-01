@@ -454,7 +454,8 @@ void main() {
       expect((await c.answer(said))?.spoken, 'Your next alarm is at 6:30 AM tomorrow.', reason: said);
     }
     expect(sent, isEmpty);
-    expect((await c.answer('show my alarms'))!.spoken, 'Your next alarm is at 6:30 AM tomorrow. Here are your alarms in the Clock app.');
+    expect((await c.answer('show my alarms'))!.spoken, 'Your next alarm is at 6:30 AM tomorrow. I asked Clock to open your alarms.',
+        reason: 'with no look at the screen here, she says only what she asked');
     expect(sent.single.action, 'android.intent.action.SHOW_ALARMS');
     next = (at: null, mine: false);
     expect((await c.answer("what's my alarm"))!.spoken, 'You have no alarm set.');
@@ -519,12 +520,12 @@ void main() {
     await c.answer('set a timer for 10 minutes');
     note = 'failed';
     sent.clear();
-    expect((await c.answer('cancel the timer'))!.spoken, contains('opened your timers in Clock'));
+    expect((await c.answer('cancel the timer'))!.spoken, contains('I asked Clock to open your timers.'));
     expect(sent.single.action, 'android.intent.action.SHOW_TIMERS');
     // Even when due, a generic intent cannot prove this specific clock timer stopped.
     now = now.add(const Duration(minutes: 11));
     sent.clear();
-    expect((await c.answer('stop the timer'))!.spoken, contains('opened your timers in Clock'));
+    expect((await c.answer('stop the timer'))!.spoken, contains('I asked Clock to open your timers.'));
     expect(sent.single.action, 'android.intent.action.SHOW_TIMERS');
     sent.clear();
     await c.answer('set a timer for 5 minutes');

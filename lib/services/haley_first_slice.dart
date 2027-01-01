@@ -4,6 +4,7 @@ import 'haley_local_clock.dart';
 import 'haley_multi_request.dart';
 import 'haley_name_match.dart';
 import 'app_launcher_service.dart';
+import 'haley_open_then.dart';
 import 'app_usage_service.dart';
 import 'system_diagnostics_service.dart';
 import 'jarvis_tools_service.dart';
@@ -446,25 +447,30 @@ Future<HaleyTurnResult?> answerForegroundApp(String said, {required bool hasTool
   final name = foregroundAppName(said, hasTool: hasTool);
   if (name == null) return null;
   final launcher = AppLauncherService.instance;
+  // "Open the clock app and show me the timer" is a job in an app, not the name of one: never
+  // "Did you mean Clock?" (RedMagic, Dec 30). An app whose own name holds "and" still opens.
+  if (HaleyOpenThen.shape(said) != null &&
+      !(await HaleySkillPhone.launcherLabels()).any((l) => HaleyOpenThen.name(l) == HaleyOpenThen.name(name))) {
+    return null;
+  }
   final opened = await launcher.launch(name);
   if (opened != null) {
     final ack = PersonalityService.instance.getAppAck(name);
     return HaleyTurnResult(ack, result: {'openedApp': name});
   }
-  final exact = await launcher.appsCalled(name);
-  if (exact.length > 1) {
-    final labels = HaleyNameMatch.unique([for (final app in exact) app.name]);
-    final question = await HaleyNameMatch.instance.choose('app', name, labels, (pick) {
-      final app = exact[labels.indexOf(pick)];
-      return launcher.openPackage(app.packageName, app.name);
-    });
-    return HaleyTurnResult(question);
-  }
+  // Found and asked for, and it did not come up: said as it is, never "no such app".
+  final missed = launcher.notUp;
+  if (missed != null) return HaleyTurnResult(AppLauncherService.notUpWords(missed));
+  final which = await launcher.askShared(name);
+  if (which != null) return HaleyTurnResult(which);
   final close = await launcher.closeApps(name);
   if (close.isEmpty) return null;
   final question = HaleyNameMatch.instance.ask('app', name, close, (pick) async {
     final offered = await launcher.launch(pick);
-    return offered != null ? 'Opening $offered.' : 'I could not open $pick.';
+    // Found and not up: said as it is. A name several apps share: which one, asked once and remembered.
+    final missed = launcher.notUp;
+    if (offered == null && missed != null) return AppLauncherService.notUpWords(missed);
+    return offered != null ? 'Opening $offered.' : await launcher.askShared(pick) ?? 'I could not open $pick.';
   });
   return HaleyTurnResult(question);
 }
@@ -477,7 +483,9 @@ Future<HaleyTurnResult?> answerCalendarLaunch(String said, {required bool withou
     return HaleyTurnResult(target.opening, result: {'launch': target.launchKind, 'outcome': 'done'});
   }
   final opened = await AppLauncherService.instance.openCalendar(target);
-  return HaleyTurnResult(opened ? target.opening : target.unavailable);
+  if (opened) return HaleyTurnResult(target.opening);
+  final missed = target == HaleyCalendarTarget.phone ? AppLauncherService.instance.notUp : null;
+  return HaleyTurnResult(missed != null ? AppLauncherService.notUpWords(missed) : target.unavailable);
 }
 /// The retired Multitask screen's command aliases still need an honest answer.
 /// This only explains the queue; it does not open a page or modify a run.
@@ -818,7 +826,9 @@ List<({bool Function(String text) wants, TurnAnswerer answerer})> firstSliceAnsw
         return const HaleyTurnResult('Ask me directly while the phone is unlocked to change my reply speed.');
       }
       return app.answer(t, withoutScreen: withoutScreen,
-          launchAllowed: !HaleyExperience.locked && HaleyHeadlessTurn.cardUnlocked &&
+          // cardUnlocked is the card engine's own: on her screen it is never set (Dec 30, "start over
+          // with a fresh chat" on her screen was told to unlock an unlocked phone).
+          launchAllowed: !HaleyExperience.locked && (!withoutScreen || HaleyHeadlessTurn.cardUnlocked) &&
               Zone.current[HaleyDocumentTools.turnKey] == null);
     })),
     // Before the studio: "transcribe my last recording" is about the words in it.

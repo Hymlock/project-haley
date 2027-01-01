@@ -224,7 +224,7 @@ class HaleyAppControl {
   static final _verbOpen = RegExp(r'^(?:please\s+|haley\s*,?\s+)*(?:open|show(?: me)?|go to|take me to|bring up|pull up|switch to|start)\s+(?:the\s+|my\s+)?(.+?)(?:\s+(?:page|screen|tab|section))?[.!?]*$',
       caseSensitive: false);
   static final _model = RegExp(
-      r'\b(?:switch|change|swap)\s+(?:to\s+)?(?:the\s+)?(other|different|gemma|nemotron)\b.*\bmodel\b|\b(?:use|switch to|change to|swap to)\s+(?:the\s+)?(gemma|nemotron)\b|\b(?:switch|change|swap)\s+(?:the\s+)?(?:chat\s+)?model\b|\b(?:let\s+haley|let\s+you)\s+(?:pick|choose)\s+the\s+model\b|\b(?:automatic|auto)\s+model\b',
+      r'\b(?:switch|change|swap|use|pick|choose|try)\s+(?:to\s+)?(?:the\s+|a\s+|an\s+|my\s+|your\s+)?(other|different|another|new|gemma|nemotron)\b.*\bmodel\b|\b(?:use|switch to|change to|swap to)\s+(?:the\s+)?(gemma|nemotron)\b|\b(?:switch|change|swap)\s+(?:the\s+|my\s+|your\s+|her\s+)?(?:chat\s+|language\s+|ai\s+)?model\b|\b(?:let\s+haley|let\s+you)\s+(?:pick|choose)\s+the\s+model\b|\b(?:automatic|auto)\s+model\b',
       caseSensitive: false);
   static final _micPause = RegExp(
       r'^(?:(?:pause|mute|turn off) (?:the |your )?(?:mic|microphone|background listening|wake (?:word|phrase))|stop listening (?:in the background|for the wake (?:word|phrase)))$',
@@ -281,6 +281,21 @@ class HaleyAppControl {
   static bool wantsWakePhraseSetup(String text) => _wakeSetup.hasMatch(
       text.trim().replaceAll(RegExp(r'\s+'), ' ').replaceFirst(_lead, '').replaceFirst(_trail, ''));
 
+  /// A fresh conversation, however it is put: "start a new chat", "forget our conversation and
+  /// start over", "let's change the subject", "clear the chat", "wipe what we talked about", "begin
+  /// a fresh conversation". Owner, Dec 30: "forget our conversation and start a new chat" went to
+  /// the screen agent. Only the conversation's context is meant, never memory or history: "forget
+  /// my address" and "delete my chat history" are not this.
+  static bool wantsFreshChat(String text) {
+    final t = text.toLowerCase().replaceAll(RegExp("[’']"), '').replaceAll(RegExp(r'[^a-z ]'), ' ').replaceAll(RegExp(r' +'), ' ').trim()
+        .replaceFirst(RegExp(r'^(?:hey |ok |okay )?(?:haley )?(?:please |can you |could you |would you |lets |let us |i want to |id like to |i would like to )*'), '');
+    if (RegExp(r'(?:history|memory|memories|log|logs|messages? (?:to|from)|whatsapp|discord|messenger|sms|text messages?)').hasMatch(t)) return false;
+    const thing = r'(?:(?:the|this|our|my|a|an|that) )?(?:(?:new|fresh|clean|whole|current) )?(?:chat|conversation|convo|discussion|context|topic|subject|slate|thread|what we (?:talked|were talking|said|discussed)(?: about)?)';
+    final clause = RegExp('^(?:(?:start|begin|open|make|have)(?: up)?(?: a| an)? (?:new|fresh|clean|another)(?: chat| conversation| convo| topic| thread)|(?:new|fresh)(?: chat| conversation| convo| topic)|(?:forget|clear|reset|wipe|erase|end|drop|close|restart|refresh|change)(?: out)? $thing|start (?:over|again|fresh)(?: with (?:a )?(?:new|fresh) (?:chat|conversation))?|wipe the slate(?: clean)?|clean slate)(?: please)?\$');
+    final parts = t.split(RegExp(r' (?:and then|and|then) '));
+    return parts.isNotEmpty && parts.every((p) => clause.hasMatch(p.trim()));
+  }
+
   static AppCommand? match(String text) {
     final t = text.trim();
     if (t.isEmpty) return null;
@@ -292,6 +307,7 @@ class HaleyAppControl {
     }
     if (t.length > 200) return null;
     if (wantsWakePhraseSetup(t)) return const OpenPage(AppPage.wake);
+    if (wantsFreshChat(t)) return const OpenPage(AppPage.newChat);
     // Without a subject or new value, open the existing editor rather than
     // asking a model to infer a change. Phrased corrections still use memory.
     if (RegExp(r'^(?:edit|manage) (?:my |your |the )?(?:memory|memories)$',
@@ -339,7 +355,10 @@ class HaleyAppControl {
       if (RegExp(r'\b(auto|automatic|pick|choose)\b', caseSensitive: false).hasMatch(t) && id.isEmpty) {
         return const ChooseModel('auto');
       }
-      return ChooseModel(id == 'gemma' || id == 'nemotron' ? id : 'other');
+      // No model named ("change my chat model"): Model selection opens and the owner picks. A guess
+      // changed the model on each try, so the planner flipped it back and forth (Dec 30).
+      if (id != 'gemma' && id != 'nemotron') return const OpenPage(AppPage.models);
+      return ChooseModel(id);
     }
     // "Run the model picker again": the model page opens, where Re-run asks before it
     // replaces the owner's choices (owner, Dec 8). Nothing changes by voice alone.
@@ -518,7 +537,13 @@ class HaleyAppControl {
         return _do(OpenPage(page));
       case 'app_swap_model':
         final id = str('model').toLowerCase();
-        return _do(ChooseModel(const {'gemma', 'nemotron', 'auto'}.contains(id) ? id : 'other'));
+        if (!const {'gemma', 'nemotron', 'auto'}.contains(id)) {
+          // Which one is the owner's to pick: the page opens, and the task waits for them.
+          final opened = await _do(const OpenPage(AppPage.models));
+          return ToolOutcome(opened.ok, opened.ok ? 'Model selection is open. Pick the chat model you want there.' : opened.note,
+              waitForOwner: true);
+        }
+        return _do(ChooseModel(id));
       case 'app_set_mic_paused':
         final v = p['paused'];
         return _do(SetMic(v == true || '$v'.toLowerCase() == 'true'));

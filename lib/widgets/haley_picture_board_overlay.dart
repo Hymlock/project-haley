@@ -22,6 +22,10 @@ import 'haley_picture_viewer.dart';
 /// its title; let one go on a dock and it joins it; drag a dock by its grip and it moves as
 /// one; tap a docked card's title to open or fold it; drag a docked card clear to take it off.
 /// The docks are in the board, so the same widget shows them over other apps (HaleyCardHost).
+/// How many lines a card's title takes before "…": two, never one (owner, Dec 18 and Dec 30:
+/// picture information cut off). Opened, its whole name shows.
+const haleyCardTitleLines = 2;
+
 class HaleyPictureBoardOverlay extends StatefulWidget {
   const HaleyPictureBoardOverlay({super.key, required this.board, this.attach = true});
   final HaleyPictureBoard board;
@@ -391,7 +395,8 @@ class _HaleyPictureBoardOverlayState extends State<HaleyPictureBoardOverlay> wit
     final box = key?.currentContext?.findRenderObject();
     final source = box is RenderBox && box.hasSize && box.attached
         ? MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size) : null;
-    _aside(() => HaleyPictureViewer.open(nav, [for(final c in pictures)c.bytes], pictures.indexOf(card), source: source, made: false));
+    _aside(() => HaleyPictureViewer.open(nav, [for(final c in pictures)c.bytes], pictures.indexOf(card), source: source, made: false,
+        titles: [for (final c in pictures) c.label]));
   }
 
   void _say(String text) {
@@ -427,7 +432,8 @@ class _HaleyPictureBoardOverlayState extends State<HaleyPictureBoardOverlay> wit
     }
     final pictures = board.inOrder.where((x)=>x.filesPath == null).toList();
     final n = pictures.indexOf(c) + 1;
-    await _aside(() => HaleyPictureActions.menu(nav, [for (final x in pictures) x.bytes], n - 1, title: 'Picture $n', made: false));
+    await _aside(() => HaleyPictureActions.menu(nav, [for (final x in pictures) x.bytes], n - 1,
+        title: c.label.trim().isEmpty || c.label.trim() == 'Picture' ? 'Picture $n' : 'Picture $n · ${c.label.trim()}', made: false));
   }
 
   /// The table's entries in the shared picture menu; the picture goes on the table first if needed.
@@ -668,7 +674,7 @@ class _HaleyPictureBoardOverlayState extends State<HaleyPictureBoardOverlay> wit
                 // must stay visible; beside the buttons a narrow dock left only "…").
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(c.label, key: ValueKey('dock-title-${c.id}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: _titleStyle(context)),
+                  child: Text(c.label, key: ValueKey('dock-title-${c.id}'), maxLines: haleyCardTitleLines, overflow: TextOverflow.ellipsis, style: _titleStyle(context)),
                 ),
                 if (!c.minimized) ...[
                   const SizedBox(height: 4),
@@ -743,7 +749,7 @@ class _HaleyPictureBoardOverlayState extends State<HaleyPictureBoardOverlay> wit
               final w = box.maxWidth * HaleyPictureBoard.cardWidth;
               final dw = box.maxWidth * HaleyPictureBoard.dockWidth;
               final table = board.table;
-              _openMax = (HaleyPictureBoard.openHeight * box.maxHeight - 62).clamp(40.0, double.infinity);
+              _openMax = (HaleyPictureBoard.openHeight * box.maxHeight - 82).clamp(40.0, double.infinity);
               Widget loose(PictureCard c) =>
                     Positioned(
                       key: ValueKey(c.id),
@@ -789,7 +795,7 @@ class _HaleyPictureBoardOverlayState extends State<HaleyPictureBoardOverlay> wit
                                 // title takes its own line under the buttons (phone test, Dec 9).
                                 LayoutBuilder(builder: (context, head) {
                                   final narrow = head.maxWidth < 150;
-                                  final title = Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: _titleStyle(context));
+                                  final title = Text(c.label, key: ValueKey('card-title-${c.id}'), maxLines: haleyCardTitleLines, overflow: TextOverflow.ellipsis, style: _titleStyle(context));
                                   final buttons = <Widget>[
                                   CircleAvatar(radius: 11, child: Text('${board.numberOf(c)}', style: const TextStyle(fontSize: HaleyDesign.small))),
                                   const SizedBox(width: 6),
@@ -886,7 +892,7 @@ class HaleyAllCardsSection extends StatelessWidget {
             key: ValueKey('organize-${layout.name}'),
             value: layout,
             height: 40,
-            child: Row(children: [Icon(icon, size: 18), const SizedBox(width: 12), Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis))]),
+            child: Row(children: [Icon(icon, size: 18), const SizedBox(width: 12), Flexible(child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis))]),
           ),
       ],
     );

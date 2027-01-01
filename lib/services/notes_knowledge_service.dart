@@ -112,6 +112,30 @@ class NotesKnowledgeService extends ChangeNotifier {
     return init();
   }
 
+  /// Every change starts from what is stored now: the screen and the wake card each keep a copy,
+  /// and a change made from a copy loaded earlier wrote over a note the other had added (review
+  /// Dec 30, #1).
+  Future<void> _fromStorage() async {
+    try {
+      await (await SharedPreferences.getInstance()).reload();
+    } on Object {
+      // storage not reachable here (a host test): the copy in memory stands
+    }
+    await refresh();
+  }
+
+  /// One change at a time, each from what is stored now: two changes that overlap would each
+  /// load before the other saved, and the second would write over the first.
+  Future<void> _changing = Future.value();
+  Future<T> _change<T>(Future<T> Function() body) {
+    final run = _changing.then((_) async {
+      await _fromStorage();
+      return body();
+    });
+    _changing = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
   Future<void> _loadNotes() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = await HaleySealedPrefs.read(prefs, _storageKey);
@@ -159,8 +183,7 @@ class NotesKnowledgeService extends ChangeNotifier {
     required String content,
     List<String> tags = const [],
     bool isPinned = false,
-  }) async {
-    await init();
+  }) => _change(() async {
     final note = NoteEntry(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       title: title.trim().isEmpty ? 'Note ${DateTime.now().month}/${DateTime.now().day}' : title.trim(),
@@ -174,7 +197,7 @@ class NotesKnowledgeService extends ChangeNotifier {
     _sortNotes();
     await _persist();
     return note;
-  }
+  });
 
   /// Updates an existing note.
   Future<void> updateNote(
@@ -183,8 +206,7 @@ class NotesKnowledgeService extends ChangeNotifier {
     String? content,
     List<String>? tags,
     bool? isPinned,
-  }) async {
-    await init();
+  }) => _change(() async {
     final index = _notes.indexWhere((n) => n.id == id);
     if (index >= 0) {
       final old = _notes[index];
@@ -205,17 +227,17 @@ class NotesKnowledgeService extends ChangeNotifier {
               redo: () async => await _putBack(left, old) ? const Undone.done('Done again.') : const Undone.gone('That note has changed since, so I left it.'))
           : const Undone.gone('That note has changed since, so I left it.'));
     }
-  }
+  });
 
   /// [was] in place of [now], only while the note still is exactly [now].
-  Future<bool> _putBack(NoteEntry was, NoteEntry now) async {
+  Future<bool> _putBack(NoteEntry was, NoteEntry now) => _change(() async {
     final i = _notes.indexWhere((n) => n.id == now.id);
     if (i < 0 || encodeUndoSnapshot(_notes[i]) != encodeUndoSnapshot(now)) return false;
     _notes[i] = was;
     _sortNotes();
     await _persist();
     return true;
-  }
+  });
 
   static String encodeUndoSnapshot(NoteEntry note) => jsonEncode(note.toJson());
 
@@ -246,8 +268,7 @@ class NotesKnowledgeService extends ChangeNotifier {
   }
 
   /// Deletes a note.
-  Future<void> deleteNote(String id) async {
-    await init();
+  Future<void> deleteNote(String id) => _change(() async {
     final gone = _notes.where((n) => n.id == id).firstOrNull;
     if (gone == null) return;
     _notes.remove(gone);
@@ -260,7 +281,7 @@ class NotesKnowledgeService extends ChangeNotifier {
       await _persist();
       return Undone.done('I brought back "${gone.title}".');
     });
-  }
+  });
 
   /// Searches notes and knowledge entries by query keywords.
   List<NoteEntry> searchNotes(String query) {

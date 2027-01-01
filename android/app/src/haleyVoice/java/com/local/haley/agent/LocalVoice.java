@@ -65,17 +65,48 @@ final class LocalVoice {
         return dir;
     }
     private static final Object KOKORO_LOCK=new Object();
+    private static int kokoroCores;
+
+    /** Her voice's share of the processor: half the cores, two to four (how many it always had). */
+    static int kokoroThreads(){
+        int cores=Runtime.getRuntime().availableProcessors();
+        return Math.max(2,Math.min(4,cores/2));
+    }
+
+    interface Work<T>{T run() throws IOException;}
+
+    /**
+     * Her voice is worked out at audio priority, above the chat model writing the next part: on a
+     * phone whose every core is busy with the model, the voice still gets the processor it needs
+     * and she does not fall silent between sentences (RedMagic, Dec 30: a 50 s gap in a story).
+     */
+    static <T> T audible(Work<T> work) throws IOException {
+        final int tid=android.os.Process.myTid();
+        int before=android.os.Process.THREAD_PRIORITY_DEFAULT;
+        boolean raised=false;
+        try{
+            before=android.os.Process.getThreadPriority(tid);
+            if(before>android.os.Process.THREAD_PRIORITY_AUDIO){
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
+                raised=true;
+            }
+        }catch(RuntimeException refused){ }
+        try{return work.run();}
+        finally{
+            if(raised)try{android.os.Process.setThreadPriority(before);}catch(RuntimeException ignored){ }
+        }
+    }
     private static OfflineTts kokoro;
     private static String kokoroLexicon;
 
     /** Kokoro stays loaded between sentences: reloading its 300 MB model per sentence is slow. */
     private OfflineTts kokoro(File dir,String lexicon){
         synchronized(KOKORO_LOCK){
-            if(kokoro!=null && lexicon.equals(kokoroLexicon))return kokoro;
+            final int threads=kokoroThreads();
+            if(kokoro!=null && lexicon.equals(kokoroLexicon) && threads==kokoroCores)return kokoro;
             if(kokoro!=null){kokoro.release();kokoro=null;}
             OfflineTtsConfig cfg=new OfflineTtsConfig();
-            int cores=Runtime.getRuntime().availableProcessors();
-            cfg.getModel().setNumThreads(Math.max(2,Math.min(4,cores/2)));
+            cfg.getModel().setNumThreads(threads);
             cfg.getModel().setProvider("cpu");
             OfflineTtsKokoroModelConfig k=cfg.getModel().getKokoro();
             k.setModel(new File(dir,"model.onnx").getPath());
@@ -83,8 +114,11 @@ final class LocalVoice {
             k.setTokens(new File(dir,"tokens.txt").getPath());
             k.setDataDir(new File(dir,"espeak-ng-data").getPath());
             k.setLexicon(new File(dir,lexicon).getPath());
-            kokoro=new OfflineTts(null,cfg);
+            // Its worker threads take the priority of the thread that makes them: always her voice's.
+            try{kokoro=audible(()->new OfflineTts(null,cfg));}
+            catch(IOException never){throw new IllegalStateException(never);}
             kokoroLexicon=lexicon;
+            kokoroCores=threads;
             return kokoro;
         }
     }
@@ -100,7 +134,7 @@ final class LocalVoice {
             synchronized(SAID){had=SAID.get(key);}
             if(had!=null)return had;
         }
-        GeneratedAudio made=synthNow(text,speed);
+        GeneratedAudio made=audible(()->synthNow(text,speed));
         if(key!=null && made!=null && made.getSamples()!=null && made.getSamples().length<=made.getSampleRate()*8){
             synchronized(SAID){SAID.put(key,made);}
         }
@@ -213,8 +247,8 @@ final class LocalVoice {
         v.setModel(new File(root,"en_US-amy-medium.onnx").getPath());
         v.setTokens(new File(root,"tokens.txt").getPath());
         v.setDataDir(new File(root,"espeak-ng-data").getPath());
-        OfflineTts tts=new OfflineTts(null,cfg);
-        try{return tts.generate(text,0,speed);}
+        OfflineTts tts=audible(()->new OfflineTts(null,cfg));
+        try{return audible(()->tts.generate(text,0,speed));}
         finally{tts.release();}
     }
 }

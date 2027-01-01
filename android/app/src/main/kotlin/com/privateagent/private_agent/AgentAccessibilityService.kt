@@ -336,6 +336,7 @@ class AgentAccessibilityService : AccessibilityService() {
                     "isCheckable" to node.isCheckable,
                     "isChecked" to node.isChecked,
                     "isEnabled" to node.isEnabled,
+                    "isSelected" to node.isSelected,
                     "hint" to node.hintText?.toString().orEmpty(),
                     "isPassword" to node.isPassword,
                     "left" to rect.left,

@@ -240,7 +240,7 @@ public final class HaleyGeneratedImages implements AutoCloseable {
                     String label = call.argument("name");
                     if (!accessible() || !focused() || src == null ||
                             hash == null || !hash.matches("^[0-9a-f]{64}$") ||
-                            label == null || label.length() > 120) {
+                            label == null || label.length() > 240) { // library names, whole (cleanLabel)
                         result.success(Map.of("status", "UNAVAILABLE"));
                         return;
                     }

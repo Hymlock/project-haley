@@ -114,7 +114,7 @@ void main() {
     expect(await HaleySkillPhone.appAnswer('open recorder'), startsWith('Did you mean '));
     expect(await HaleyNameMatch.instance.reply('Easy Recorder'), 'Opening.');
     expect(opened.last, 'com.example.two');
-    expect(await HaleySkillPhone.appAnswer('open authenticator'), 'Did you mean Authenticator or Authenticator, number 2?');
+    expect(await HaleySkillPhone.appAnswer('open authenticator'), 'Did you mean Authenticator by Azure or Authenticator by Google?', reason: 'told apart by who makes them');
     expect(await HaleyNameMatch.instance.reply('the second one'), startsWith('Opening.'));
     final second = opened.last;
     expect(await HaleySkillPhone.appAnswer('open authenticator'), 'Opening.', reason: 'remembered, not asked again');

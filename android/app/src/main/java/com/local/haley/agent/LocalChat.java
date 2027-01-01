@@ -55,7 +55,7 @@ final class LocalChat {
      * job asked for right after speaking once failed at once because the reply was still
      * running. False when the slot stayed busy; the reason goes in the diagnostics log.
      */
-    static boolean claim(String what) {
+    static boolean claim(Context context, String what) {
         if (!SLOT.claim(INTERACTIVE_WAIT_MS)) {
             try { HaleyDiagnostics.line("model slot busy: " + what + " could not start"); } catch (RuntimeException ignored) { }
             return false;
@@ -63,6 +63,12 @@ final class LocalChat {
         boolean ready = false;
         try {
             releaseChatModelNow();
+            // The kept copy in the model process goes first; while it is still there nothing else
+            // loads beside it (both in memory, the phone kills Haley).
+            if (!HaleyModelHost.Client.freeAndWait(context)) {
+                try { HaleyDiagnostics.line("model slot: the chat model was not let go in time, " + what + " did not start"); } catch (RuntimeException ignored) { }
+                return false;
+            }
             ready = true;
             return true;
         } finally {
@@ -77,6 +83,8 @@ final class LocalChat {
         return at == 0 ? Long.MAX_VALUE : (System.nanoTime() - at) / 1_000_000;
     }
     static void releaseSlot() { SLOT.release(); }
+    /** A call to the model process holds this process's slot too, so a picture or song here waits for it. */
+    static boolean holdSlot(boolean waitForIt) { return SLOT.claim(waitForIt ? INTERACTIVE_WAIT_MS : 0); }
 
     static boolean adreno() {
         String maker = android.os.Build.VERSION.SDK_INT >= 31 ? android.os.Build.SOC_MANUFACTURER : "";
@@ -84,7 +92,7 @@ final class LocalChat {
         return text.contains("qualcomm") || text.contains("qti") || text.contains("qcom");
     }
     static String engineBuild() throws IOException { engine(); return Engine.LOADED; }
-
+    /** TRIAL (Dec 30): one real answer on the kept model; returns load, read and write times. */
     private static String cpuFeatures() {
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/cpuinfo"))) {
             for (String line; (line = r.readLine()) != null; ) {
@@ -141,8 +149,14 @@ final class LocalChat {
         return chatResident ? verifiedResidentId : null;
     }
 
+    /** The kept model's file, for how much of it a read back would bring in. */
+    private static volatile long residentBytes;
     private static void identifyResident(Context context, File model, byte[] reply) {
-        if (reply == null || reply.length < 2 || reply[0] != '+') {
+        if (model != null) residentBytes = model.length();
+        // A stopped or failed call on a model the engine still holds under her lease: the same path
+        // and lease are the same file, so it keeps its name (review Dec 31).
+        boolean ok = reply != null && reply.length >= 2 && reply[0] == '+';
+        if (!ok && (model == null || !held())) {
             verifiedResidentId = null;
             return;
         }
@@ -156,9 +170,25 @@ final class LocalChat {
                 || model.getName().equals(COMPACT_HASH + ".gguf")) ? "bundled" : "installed";
     }
 
+    /** In the main process: what the model process says it holds, for the screens that ask. */
+    static void mirror(boolean resident, String id) {
+        if (!mirrored && chatResident) return; // this process holds its own copy: keep tracking that one
+        mirrored = true;
+        chatResident = resident;
+        residentCpuOnly = true;
+        verifiedResidentId = resident ? id : null;
+    }
+
     private static void clearResidentStatus() {
         verifiedResidentId = null;
         chatResident = false;
+    }
+    /** Counts every release: a call that started before one never marks the model kept after it (review Dec 31). */
+    private static volatile long releases;
+    /** Marks the model kept only if no release came while the call ran; otherwise it stays let go. */
+    private static boolean keptSince(long since, boolean kept) {
+        if (releases != since) { clearResidentStatus(); return false; }
+        return kept;
     }
     // Read and written inside the slot. A cache-only rephrase must not change placement and reload.
     private static volatile boolean residentCpuOnly;
@@ -167,6 +197,8 @@ final class LocalChat {
     private static long activePlannerLease;
     /** Frees the chat model after the idle interval, so its memory is not held all day. */
     private static synchronized void keepChatModelFor(long ms) {
+        // The model process keeps it: no timer; only a release (0) or the phone taking it back.
+        if (inHost && ms > 0) { if (idleRelease != null) idleRelease.cancel(false); idleRelease = null; restPages(); return; }
         // Off screen, every renewal keeps it 5 minutes at most: a wake-panel answer
         // must not bring back the 30-minute hold that Android killed Haley for.
         if (!onScreen()) ms = Math.min(ms, BACK_IDLE_MS);
@@ -174,12 +206,136 @@ final class LocalChat {
         idleRelease = IDLE.schedule(() -> { clearResidentStatus(); releasePlanner(CHAT_LEASE); }, ms, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
     private static final long BACK_IDLE_MS = 5 * 60_000;
+
+    /**
+     * Kept, but resting: a minute after the last call the model process lets go of the mapped model
+     * file (dropModelPagesNative). The phone's own memory guard killed the model process for its
+     * size (6.2 GB, "pss exceed", RedMagic Dec 30, nine times that day); the file stays in Android's
+     * cache while it has room, and Android may take it back for other apps. Every call puts it off
+     * again; it never runs while the engine is busy (the native side only acts when it is free).
+     */
+    static final long REST_AFTER_MS = 60_000;
+    private static java.util.concurrent.ScheduledFuture<?> rest;
+    private static synchronized void restPages() {
+        if (rest != null) rest.cancel(false);
+        rest = IDLE.schedule(LocalChat::rested, REST_AFTER_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+    private static void rested() {
+        // By what the engine really holds, not by chatResident: a stopped or failed call clears that
+        // while the whole model stays loaded, and the phone's guard killed it at 6.4 GB (Dec 31 1:17 PM).
+        if (!inHost) return;
+        // The slot is taken for the drop: a call arriving now waits for it, never finds its pages
+        // gone half-way (review Dec 31).
+        if (!SLOT.claim(0)) { restPages(); return; }
+        long freed;
+        try { freed = dropModelPagesNative(); } catch (UnsatisfiedLinkError olderEngine) { return; }
+        finally { SLOT.release(); }
+        if (freed < 0) { restPages(); return; } // the engine was busy: later
+        if (freed <= 0) return; // nothing loaded
+        pagesRested = true;
+        android.util.Log.i("flutter", "[HaleyChat] resting: model pages let go mb=" + freed / (1024 * 1024));
+        HaleyModelHost.rested(); // Haley has Android record the rested size (the phone's guard reads it)
+    }
+    /** Its pages were let go: the next call reads them back in first. */
+    private static volatile boolean pagesRested;
+    static void beforeHostCall(Context context, LocalChat job) {
+        synchronized (LocalChat.class) { if (rest != null) rest.cancel(false); } // no drop now
+        if (!inHost || job.wasStopped()) return; // the engine says whether a model is there
+        // Only what is missing is read, and only when the phone has room for it and a margin; with
+        // less, it is hinted, never read by force, so it does not push other apps out (or itself
+        // out again before the answer). Logged with the memory free, for every call after a rest.
+        int in;
+        try { in = modelPagesInNative(0); } catch (UnsatisfiedLinkError olderEngine) { return; }
+        if (in < 0 || in >= 990) return;
+        long missing = residentBytes * (1000 - in) / 1000;
+        long free = availableMemory(context);
+        boolean read = free < 0 || free > missing + ROOM_MARGIN;
+        android.util.Log.i("flutter", "[HaleyChat] pages back permille=" + in + " missingMb=" + (missing >> 20)
+            + " freeMb=" + (free < 0 ? -1 : free >> 20) + " path=" + (read ? "read" : "hint"));
+        int wait = read ? PAGES_IN_CALL_MS : 0;
+        pagesRested = false;
+        Thread t = new Thread(() -> pagesIn(wait), "haley-model-pages-call");
+        t.setDaemon(true);
+        t.start();
+        // The owner's stop ends the wait at once, and the read with it.
+        while (t.isAlive()) {
+            if (job.wasStopped()) { stopPagesIn(); break; }
+            try { t.join(100); } catch (InterruptedException stopping) { Thread.currentThread().interrupt(); stopPagesIn(); break; }
+        }
+    }
+    /** Whether the engine still holds Haley's chat model (after any call, however it ended). */
+    static boolean held() {
+        try { return chatHeldNative(CHAT_LEASE); } catch (UnsatisfiedLinkError olderEngine) { return false; }
+    }
+    private static native boolean chatHeldNative(long lease);
+    static void stopPagesIn() { try { stopPagesInNative(); } catch (UnsatisfiedLinkError olderEngine) { } }
+    private static native void stopPagesInNative();
+    static final long ROOM_MARGIN = 1536L * 1024 * 1024;
+    /** Memory Android can give now, in bytes; 0 when it says memory is low; -1 when unknown. */
+    private static long availableMemory(Context c) {
+        if (c == null) return -1;
+        try {
+            android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+            c.getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
+            return m.lowMemory ? 0 : m.availMem;
+        } catch (RuntimeException unknown) { return -1; }
+    }
+    static void afterHostCall() {
+        if (inHost) restPages(); // whatever the call's outcome; the drop checks what is loaded
+    }
+
+    /**
+     * The kept model's file is read back into memory before it counts as ready: the first answer
+     * after a load or a long rest crawled on pages read from storage one at a time (174 s for a
+     * two-sentence answer, Dec 31 0:21 AM). Waits at most [waitMs]; the thousandths that are in.
+     */
+    static int pagesIn(int waitMs) {
+        long began = android.os.SystemClock.elapsedRealtime();
+        int got;
+        try { got = modelPagesInNative(waitMs); } catch (UnsatisfiedLinkError olderEngine) { return -3; }
+        android.util.Log.i("flutter", "[HaleyChat] pages in permille=" + got + " ms=" + (android.os.SystemClock.elapsedRealtime() - began));
+        return got;
+    }
+    static final int PAGES_IN_WAIT_MS = 20_000, PAGES_IN_HOLD_MS = 3_000;
+    /** The most a call waits for its pages: past it the answer starts and brings in the rest (Dec 31). */
+    static final int PAGES_IN_CALL_MS = 8_000;
+    private static final Object PAGES_LOCK = new Object();
+    /**
+     * At the wake the pages are read in on a thread of their own, and the answer waits for them
+     * a few seconds at most: never twenty seconds of silence. The read goes on beside the answer,
+     * which then finds most of the file already in memory.
+     */
+    private static Thread reader; // one read-in at a time: wakes never pile them up
+    static void pagesInSoon() {
+        Thread t;
+        synchronized (PAGES_LOCK) {
+            if (reader == null || !reader.isAlive()) {
+                reader = new Thread(() -> pagesIn(PAGES_IN_WAIT_MS), "haley-model-pages");
+                reader.setDaemon(true);
+                reader.start();
+            }
+            t = reader;
+        }
+        try { t.join(PAGES_IN_HOLD_MS); } catch (InterruptedException stopping) { Thread.currentThread().interrupt(); }
+    }
+    private static native long dropModelPagesNative();
+    /** Every call running or waiting in the engine stops (one id at a time missed the queued ones). */
+    static native void cancelAllNative();
+    private static native int modelPagesInNative(int waitMs);
     /** The chat model is loaded on the graphics chip: ready to answer at once, for as long as Haley stays in front. */
     static boolean onChip() { return chatResident && !residentCpuOnly; }
     /** The chat model is held on the processor, about 5 GB: other big loads wait. */
     static boolean cpuCopyLoaded() { return chatResident && residentCpuOnly; }
     /** Haley's screen went away: a kept chat model stays only a few minutes more. */
-    static void keepChatModelBriefly() { if (chatResident) keepChatModelFor(BACK_IDLE_MS); }
+    static void keepChatModelBriefly() { if (chatResident && !mirrored) keepChatModelFor(BACK_IDLE_MS); }
+    /** The resident state here only mirrors the model process: no timer of this process clears it. */
+    private static volatile boolean mirrored;
+    /** In the model process: let the model go now, and wait until it is gone. */
+    static void releaseNow() { releaseChatModelNow(); }
+    /** Before a call to the model process: a copy this process loaded for itself (hearing) goes first. */
+    static void releaseOwnCopy() { if (!mirrored && chatResident) releaseChatModelNow(); }
+    /** In the model process (HaleyModelHost): the model is kept until the phone needs the memory. */
+    static volatile boolean inHost;
     /** Lets the chat model go now (memory is needed for something else). */
     static void releaseChatModel() { keepChatModelFor(0); }
     /** None of Haley's screens is in front any more: a chat model on the graphics chip is let go now. */
@@ -202,6 +358,7 @@ final class LocalChat {
      */
     static final String NOT_IN_FRONT = "Haley has to be in front to think on this phone.";
     private static boolean frontForLoad(boolean opportunistic) throws IOException {
+        if (inHost) return false; // its own process: always the processor, never waits for a screen
         if (onScreen()) return true;
         if (chatResident && residentCpuOnly) return false;
         if (!opportunistic) {
@@ -217,6 +374,7 @@ final class LocalChat {
     }
     /** Lets the chat model go and waits until it is gone (call off the main thread, before other heavy work). */
     private static synchronized void releaseChatModelNow() {
+        releases++;
         if (idleRelease != null) idleRelease.cancel(false);
         idleRelease = null;
         clearResidentStatus();
@@ -259,12 +417,18 @@ final class LocalChat {
      */
     static boolean mayLoadForHelp() {
         boolean onScreen = onScreen();
-        return onScreen || (chatResident && residentCpuOnly);
+        // A copy in the model process is not one here: loading here would be a second (review Dec 30).
+        return onScreen || (chatResident && residentCpuOnly && !mirrored);
     }
 
     String hear(Context context, float[] pcm, long[] stats) throws Exception {
         if (pcm == null || pcm.length < 1600 || !mayLoadForHelp() || !SLOT.claim(0)) return null;
         try {
+            // Hearing loads Gemma in this process: the kept copy in the model process goes first.
+            if (mirrored) { // this copy is this process's own
+                if (!HaleyModelHost.Client.freeAndWait(context)) return null; // never both in memory
+                mirrored = false;
+            }
             return canHear(context) ? hearInSlot(context, pcm, stats) : null;
         } finally {
             SLOT.release();
@@ -283,15 +447,16 @@ final class LocalChat {
             + "Only the spoken words, on one line.<turn|>\n<|turn>model\n";
         byte[] result;
         verifiedResidentId = null; // do not report a previous candidate during the native call
+        final long since = releases;
         try {
             result = hearResidentNative(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
                 ears.getAbsolutePath().getBytes(StandardCharsets.UTF_8), pcm, prompt.getBytes(StandardCharsets.UTF_8),
                 64, HaleyEngine.threads(context), id, stats, CHAT_LEASE);
         } catch (UnsatisfiedLinkError olderNativeBuild) { return null; }
         identifyResident(context, model, result);
-        chatResident = true;
+        chatResident = keptSince(since, true);
         residentCpuOnly = !onScreen;
-        keepChatModelFor(CHAT_IDLE_MS);
+        if (chatResident) keepChatModelFor(CHAT_IDLE_MS);
         if (result == null || result.length < 2 || result[0] != '+') {
             HaleyDiagnostics.line("hearing gemma failed: "
                 + (result == null || result.length < 2 ? "no reply" : new String(result, 1, result.length - 1, StandardCharsets.UTF_8)));
@@ -345,7 +510,11 @@ final class LocalChat {
         finally{SLOT.release();}
     }
     boolean wasStopped() { return stopped; }
-    void stop() { stopped = true; try { cancelNative(id); } catch (UnsatisfiedLinkError ignored) {} }
+    /** A newer request took this answer's place: nothing of it is shown or said any more. */
+    volatile boolean superseded;
+    void stop() { stopped = true; HaleyModelHost.Client.cancel(this); try { cancelNative(id); } catch (UnsatisfiedLinkError ignored) {} }
+    /** The call this job is waiting for in the model process, 0 when none. */
+    volatile long remoteToken;
     private void check() throws IOException { if (stopped) throw new IOException("Stopped"); }
     File provision(Context context, java.util.function.IntConsumer progress) throws Exception {
         return provision(context, ChatModel.Role.CHAT, progress);
@@ -441,9 +610,16 @@ final class LocalChat {
 
     /** False when it did not even try: none of Haley's screens is in front, or another model is at work. */
     boolean warm(Context context) {
-        if (chatResident) return true;
+        if (chatResident) { if (inHost) pagesInSoon(); return true; }
         if (HaleyFit.onlineOnly(context)) return false;
-        if (!onScreen() || !SLOT.claim(0)) return false;
+        if (HaleyModelHost.forward(context)) {
+            if (!onScreen()) return false;
+            warming = true;
+            try { return HaleyModelHost.Client.call(context, this, HaleyModelHost.Client.args("warm"), null, null).getBoolean("warm"); }
+            catch (Exception unavailable) { return false; }
+            finally { warming = false; }
+        }
+        if (!inHost && !onScreen() || !SLOT.claim(0)) return false;
         warming = true;
         warmingUp = this;
         try {
@@ -455,12 +631,14 @@ final class LocalChat {
             placeLoad("warm", !onScreen);
             long[] stats = new long[10];
             verifiedResidentId = null;
+            final long since = releases;
             byte[] result = generateResidentNative(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
                 "Hi".getBytes(StandardCharsets.UTF_8), 1,
                 HaleyEngine.threads(context), id, stats, CHAT_LEASE);
             identifyResident(context, model, result);
-            chatResident = result != null && result.length > 1 && result[0] == '+';
+            chatResident = keptSince(since, result != null && result.length > 1 && result[0] == '+' || held());
             residentCpuOnly = !onScreen;
+            if (chatResident && inHost) pagesInSoon(); // a moment for its pages before it counts as ready
             keepChatModelFor(CHAT_IDLE_MS);
             android.util.Log.i("flutter", "[HaleyChat] warm onScreen=" + onScreen + " loadMs=" + stats[1] / 1000);
             HaleyDiagnostics.line("chat warm resident=" + chatResident + " onScreen=" + onScreen + " loadMs=" + stats[1] / 1000);
@@ -474,7 +652,7 @@ final class LocalChat {
         boolean ok = result != null && result.length > 1 && result[0] == '+';
         // A failed call can still leave the model loaded natively: let it go now, never untracked.
         // Off screen nothing is kept either (the Dec 8 kills): only an answer with Haley in front keeps it.
-        if (!ok || !onScreen()) { releaseChatModel(); return; }
+        if (!ok || !inHost && !onScreen()) { releaseChatModel(); return; }
         identifyResident(context, model, result);
         chatResident = true;
         residentCpuOnly = processor;
@@ -494,6 +672,12 @@ final class LocalChat {
      */
     String answerCompleteWriting(Context context, ChatModel.Format format, List<String[]> turns)
             throws Exception {
+        if (HaleyModelHost.forward(context)) {
+            android.os.Bundle a = HaleyModelHost.Client.args("writing");
+            a.putString("format", format.name());
+            a.putSerializable("turns", HaleyModelHost.Client.list(turns));
+            return HaleyModelHost.Client.call(context, this, a, null, null).getString("text");
+        }
         if (!SLOT.claim(INTERACTIVE_WAIT_MS)) throw new IOException("Another local model is still running.");
         try {
             check();
@@ -526,6 +710,13 @@ final class LocalChat {
 
     String answerTurns(Context context, ChatModel.Format format, List<String[]> turns,
                        List<String[]> fallbackTurns) throws Exception {
+        if (HaleyModelHost.forward(context)) {
+            android.os.Bundle a = HaleyModelHost.Client.args("turns");
+            a.putString("format", format.name());
+            a.putSerializable("turns", HaleyModelHost.Client.list(turns));
+            a.putSerializable("fallback", HaleyModelHost.Client.list(fallbackTurns));
+            return HaleyModelHost.Client.call(context, this, a, null, null).getString("text");
+        }
         return answerConversation(context, ChatModel.render(format, turns), null, null, 0L, 0,
                 false, () -> HaleyContextFallback.initial(format, fallbackTurns));
     }
@@ -539,15 +730,35 @@ final class LocalChat {
      */
     String answerInFull(Context context, List<String[]> turns, List<String[]> fallbackTurns,
                         HaleyLongAnswer.Piece piece) throws Exception {
+        if (HaleyModelHost.forward(context)) {
+            android.os.Bundle a = HaleyModelHost.Client.args("full");
+            a.putSerializable("turns", HaleyModelHost.Client.list(turns));
+            a.putSerializable("fallback", HaleyModelHost.Client.list(fallbackTurns));
+            return HaleyModelHost.Client.call(context, this, a, piece, null).getString("text");
+        }
         ChatModel.Format format = ChatModel.format(context, ChatModel.Role.CHAT);
         HaleyLongAnswer answer = new HaleyLongAnswer(turns);
         List<String[]> first = HaleyLongAnswer.fitted(turns);
         int room = HaleyLongAnswer.ROOM;
         lastWritten = 0;
         lastWriteMicros = 0;
+        speaking = false;
+        inFull = true;
+        String opened = null; // the first stretch's prompt, as the model read it
+        int openedTokens = 0, writtenTokens = 0;
+        lastRead = 0;
+        try {
         while (true) {
-            String prompt = answer.empty() ? ChatModel.render(format, first) : answer.next(format, room);
             stretch = answer.empty() ? HaleyLongAnswer.FIRST : HaleyLongAnswer.nextBudget(lastWritten, lastWriteMicros);
+            // A further stretch goes on in the same turn when all of it fits the window: the engine
+            // still has that prompt and what it wrote read, so the next stretch starts at once and
+            // she does not fall silent while it rereads (RedMagic, Dec 30). Otherwise, as before,
+            // a shorter prompt with the start and the end of what is written.
+            final boolean whole = !answer.empty() && opened != null && openedTokens > 0
+                    && openedTokens + writtenTokens + stretch + 64 <= HaleyEngine.contextTokens(context);
+            String prompt = answer.empty() ? ChatModel.render(format, first)
+                    : whole ? opened + ChatModel.escape(answer.text()) : answer.next(format, room);
+            if (answer.empty()) opened = prompt;
             lastWritten = lastLimit = 0;
             lastWriteMicros = 0;
             lastFit = true;
@@ -569,23 +780,36 @@ final class LocalChat {
                 if (!lastFit && room > 700) { room -= 500; continue; }
                 break; // nothing more to say: what is written stands
             } finally { stretch = 0; }
+            if (answer.empty()) openedTokens = lastRead;
+            writtenTokens += lastWritten;
             boolean more = answer.add(got, lastLimit > 0 && lastWritten >= lastLimit);
             if (!more) break;
             String ready = answer.ready();
             if (!ready.isEmpty() && piece != null && !piece.say(ready)) break;
+            if (!ready.isEmpty() && piece != null) speaking = true; // she is saying it while the next stretch is written
         }
+        } finally { speaking = false; inFull = false; }
         return answer.text();
     }
     /** Its answer was not the owner's to hear (it claimed to have done something); another line was said. */
     volatile boolean replaced;
     /** How much this job writes in one go (0: the usual 128), and how much it wrote. */
-    private int stretch, lastWritten, lastLimit;
+    private int stretch, lastWritten, lastLimit, lastRead;
+    /** Her voice is saying the answer while this stretch is written: the model leaves it cores. */
+    private boolean speaking;
+    /** Inside a spoken answer (answerInFull): her own process is busy too. */
+    private boolean inFull;
     private long lastWriteMicros;
     /** False when the last prompt was too long for the engine. */
     private boolean lastFit = true;
     private boolean repackLegacy; // set once this conversation's tuned path fails
 
     String rephrase(Context context, String prompt) throws Exception {
+        if (HaleyModelHost.forward(context)) {
+            android.os.Bundle a = HaleyModelHost.Client.args("rephrase");
+            a.putString("prompt", prompt);
+            return HaleyModelHost.Client.call(context, this, a, null, null).getString("text");
+        }
         return answerConversation(context,prompt,null,null,0L,0,true,null);
     }
 
@@ -601,6 +825,10 @@ final class LocalChat {
             if(!opportunistic) answering(context, true);
             check(); engine(); HaleyDiagnostics.init(context);
             long started=android.os.SystemClock.elapsedRealtime();
+            // The task planner loads here, in Haley's own process: the chat model kept in the model
+            // process goes first, so the two never fill the phone's memory together.
+            if (compact != null && !HaleyModelHost.Client.freeAndWait(context))
+                throw new IOException("The chat model was still being let go, so the task planner did not load beside it. Ask again in a moment.");
             File model=provision(context, compact == null ? ChatModel.Role.CHAT : ChatModel.Role.AGENT, ignored -> {});
             check();
             long provisioned=android.os.SystemClock.elapsedRealtime();
@@ -609,6 +837,8 @@ final class LocalChat {
             byte[] input = prompt.getBytes(StandardCharsets.UTF_8);
             int available = Runtime.getRuntime().availableProcessors();
             int threads = compact == null ? HaleyEngine.threads(context) : plannerThreadCount(plannerThreads, available);
+            if (compact == null && speaking && !opportunistic) threads = HaleyEngine.whileSpeaking(context, threads);
+            else if (compact == null && inFull && !opportunistic) threads = HaleyEngine.beforeSpeaking(context, threads);
             // The phone kills a process that starts GPU work off screen; the panel answers on the CPU.
             // The owner can keep it on the processor in front too (HaleyEngine).
             boolean onScreen = frontForLoad(opportunistic) && !HaleyEngine.processorOnly(context);
@@ -620,6 +850,7 @@ final class LocalChat {
                 long[] chatStats = new long[10];
                 try {
                     verifiedResidentId = null;
+                    final long since = releases;
                     warming = !chatResident; // a cold load: the banner says so while it lasts
                     try {
                         int window = HaleyEngine.contextTokens(context);
@@ -652,7 +883,14 @@ final class LocalChat {
                                 HaleyDiagnostics.line("chat larger window failed, answered with 1024: " + said);
                             }
                             if (tuned) repackLegacy = true;
-                            if (stopped) throw new IOException("Stopped");
+                            if (stopped) {
+                                // Stopped here too: what the engine still holds stays known (review Dec 31).
+                                identifyResident(context, model, result);
+                                chatResident = keptSince(since, held());
+                                residentCpuOnly = !onScreen;
+                                if (chatResident) keepChatModelFor(CHAT_IDLE_MS);
+                                throw new IOException("Stopped");
+                            }
                             final byte[] legacyInput = repackLegacy && fallbackPrompt != null
                                     ? fallbackPrompt.get().getBytes(StandardCharsets.UTF_8) : input;
                             if (tuned) java.util.Arrays.fill(chatStats, 0L);
@@ -661,12 +899,17 @@ final class LocalChat {
                         lastWritten = (int) chatStats[8];
                         lastWriteMicros = chatStats[5];
                         lastLimit = HaleyLongAnswer.usedLimit(request, window, (int) chatStats[7], longAnswer);
+                        lastRead = (int) chatStats[7];
                         lastFit = chatStats[4] >= 0;
                     } finally { warming = false; }
                     identifyResident(context, model, result);
-                    chatResident = result != null && result.length > 1 && result[0] == '+';
+                    boolean ok = result != null && result.length > 1 && result[0] == '+';
+                    // Stopped, failed, timed out or cut by the no-words limit: the engine still holds
+                    // the model, and it stays known as kept, so it rests and is let go like any other
+                    // (unknown, it stayed at 6.4 GB until the phone killed it, Dec 31 1:17 PM).
+                    chatResident = keptSince(since, ok || held());
                     residentCpuOnly = !onScreen;
-                    keepChatModelFor(CHAT_IDLE_MS);
+                    if (chatResident) keepChatModelFor(CHAT_IDLE_MS);
                     stats = chatStats;
                     if (chatResident) HaleyEngine.ran(onScreen, chatStats);
                     // Numbers only: how long each part took and how fast she read and wrote.
@@ -735,6 +978,12 @@ final class LocalChat {
         return answer(context,text,source,excerpt,null,progress);
     }
     String answer(Context context,String text,String source,String excerpt,File selected,java.util.function.IntConsumer progress)throws Exception{
+        if (HaleyModelHost.forward(context)) {
+            android.os.Bundle a = HaleyModelHost.Client.args("answer");
+            a.putString("text", text); a.putString("source", source); a.putString("excerpt", excerpt);
+            if (selected != null) a.putString("selected", selected.getAbsolutePath());
+            return HaleyModelHost.Client.call(context, this, a, null, progress).getString("text");
+        }
         if(!SLOT.claim(INTERACTIVE_WAIT_MS)) throw new IOException("Another local model is still running.");
         try {
             check(); engine(); HaleyDiagnostics.init(context);
@@ -752,9 +1001,11 @@ final class LocalChat {
             byte[] result;
             if (selected == null) {
                 // Haley's own chat model: answered on the kept copy, which stays for the next request.
+                final long since = releases;
                 result=generateResidentNative(model.getAbsolutePath().getBytes(StandardCharsets.UTF_8),
                     prompt.getBytes(StandardCharsets.UTF_8), 128, Runtime.getRuntime().availableProcessors(), id,
                     new long[10], CHAT_LEASE);
+                if (releases != since) { clearResidentStatus(); result = null; } // let go meanwhile: never kept
                 keptAfter(context, model, result, processor);
             } else {
                 clearResidentStatus(); // a model the owner picked for this answer only takes the slot

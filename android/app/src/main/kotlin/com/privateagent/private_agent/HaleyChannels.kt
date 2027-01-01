@@ -42,6 +42,7 @@ internal object HaleyChannels {
         HaleyErase.register(activity, messenger)              // haley/erase (screen only, typed ERASE)
         HaleyWritingToolsSwitch.register(activity, messenger) // haley/writing_tools (owner switch)
         HaleyCalendarChannel.register(activity, messenger)    // haley/calendar (read only)
+        HaleyDiagnosticsSave.register(activity, messenger)    // haley/diagnostics (owner taps Save diagnostics)
         HaleyModelsChannel.register(activity, messenger)      // haley/models (model selection screen)
         HaleyHearingChannel.register(activity, messenger)     // haley/hearing (speech filter, model stage)
         HaleyLocalNetwork.register(activity, messenger)       // haley/local_network

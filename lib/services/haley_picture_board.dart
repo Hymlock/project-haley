@@ -118,7 +118,9 @@ class HaleyPictureBoard {
 
   /// The most a folded title and an open docked card take of the screen's height (the card
   /// layer draws them no taller), for the room top and bottom docks keep.
-  static const titleHeight = 0.09; // the controls row and the title line under it
+  // The controls row and the title under it, which now takes up to two lines (owner, Dec 30:
+  // picture names were cut to one line).
+  static const titleHeight = 0.115;
   static const openHeight = 0.32;
   int _next = 1;
 

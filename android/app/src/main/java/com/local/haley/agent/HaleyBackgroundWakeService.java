@@ -30,8 +30,18 @@ public final class HaleyBackgroundWakeService extends Service {
     private static final String STOP = "com.local.haley.STOP_WAKE";
     private static final String PAUSE = "com.local.haley.PAUSE_WAKE", RESUME = "com.local.haley.RESUME_WAKE";
     private static final String SHOW = "com.local.haley.SHOW_WAKE_NOTICE";
-    /** "Turn off" in the notification: off until Haley is opened again, never brought back behind the owner's back. */
+    /** "Turn off" in the notification: off until Haley is opened again, never brought back behind the owner's back.
+     *  Kept on disk too (review of 0.1.1-dev, finding 6): a restart or Android closing her brought it back. */
     private static volatile boolean offForNow;
+    private static boolean offForNow(Context c) {
+        if (offForNow) return true;
+        try { return offForNow = wakePrivacy(c).getBoolean("off_for_now", false); }
+        catch (RuntimeException unreadable) { return true; }
+    }
+    private static void offForNow(Context c, boolean off) {
+        offForNow = off;
+        try { wakePrivacy(c).edit().putBoolean("off_for_now", off).commit(); } catch (RuntimeException ignored) { }
+    }
     /** Times listening was brought back without Haley's screen, so a broken microphone is not retried forever. */
     private static final long[] comebacks = new long[4];
     private boolean failed;
@@ -51,7 +61,9 @@ public final class HaleyBackgroundWakeService extends Service {
      */
     static boolean startFromAssistant(Context context, String why) {
         Context c = context.getApplicationContext();
-        if (offForNow || !HaleyWakeHold.canStartAutomatically(ownerWantsOn(c), paused(c), busy())) return false;
+        if (offForNow(c)) return false;
+        if (ownerWantsOn(c) && paused(c) && !busy()) { pausedNotice(c); return false; }
+        if (!HaleyWakeHold.canStartAutomatically(ownerWantsOn(c), paused(c), busy())) return false;
         if (!allowed(c, false)) return false;
         long now = SystemClock.elapsedRealtime();
         synchronized (comebacks) {
@@ -172,7 +184,7 @@ public final class HaleyBackgroundWakeService extends Service {
         final WakeSample sample = service == null ? null : service.latestWakeSample;
         final boolean running = service != null && !service.stopped;
         return HaleyWakeListeningProof.phase(
-                !offForNow && ownerWantsOn(context), paused(context),
+                !offForNow(context) && ownerWantsOn(context), paused(context),
                 allowed(context, service != null && service.stopped), running,
                                 sample != null && sample == service.latestWakeSample && hold.permits(sample.ticket) &&
                         HaleyMicLease.holds(sample.lease),
@@ -303,7 +315,7 @@ public final class HaleyBackgroundWakeService extends Service {
         if (!activity.hasWindowFocus() || activity.isFinishing() || busy() ||
                 !allowed(activity, false)) return false;
         if (paused(activity) && (!explicit || !resume(activity))) return false;
-        offForNow = false;
+        offForNow(activity, false);
         String token = UUID.randomUUID().toString();
         pending = token;
         remember(activity, true);
@@ -373,7 +385,7 @@ public final class HaleyBackgroundWakeService extends Service {
             // shade, so it does not change the owner's lasting choice (Dec 6 2026: "Haley"
             // was found off twice with nobody having chosen that). Only the switch in Wake
             // settings turns it off for good; opening Haley brings it back otherwise.
-            offForNow = true;
+            offForNow(this, true);
             log(this, "turned off from the notification");
             cancel("Background wake stopped.");
             if (worker == null) stopSelf();
@@ -421,6 +433,31 @@ public final class HaleyBackgroundWakeService extends Service {
         return PendingIntent.getService(this, code,
                 new Intent(this, HaleyBackgroundWakeService.class).setAction(action),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /**
+     * Listening is wanted but paused, and nothing of hers is showing it (review of 0.1.1-dev, finding
+     * 31): after a restart, or Android closing her, the pause stayed with no Start listening button
+     * anywhere and she simply did not answer. A plain notice brings the button back.
+     */
+    static void pausedNotice(Context context) {
+        Context c = context.getApplicationContext();
+        try {
+            android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+            if (nm == null || current != null) return;
+            if (nm.getNotificationChannel(CHANNEL) == null)
+                nm.createNotificationChannel(new android.app.NotificationChannel(CHANNEL, "Haley wake", android.app.NotificationManager.IMPORTANCE_LOW));
+            PendingIntent resume = PendingIntent.getService(c, 2, new Intent(c, HaleyBackgroundWakeService.class).setAction(RESUME),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            nm.notify(NOTICE, new Notification.Builder(c, CHANNEL)
+                    .setSmallIcon(com.privateagent.private_agent.R.drawable.ic_haley)
+                    .setContentTitle("Haley is not listening")
+                    .setContentText("You paused listening. Tap Start listening to listen for \"Haley\" again.")
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .addAction(new Notification.Action.Builder(null, "Start listening", resume).build()).build());
+        } catch (RuntimeException notShown) {
+            log(c, "paused notice not shown: " + notShown.getClass().getSimpleName());
+        }
     }
 
     /** The ongoing notification: Pause or Resume listening, and Turn off. */

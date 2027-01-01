@@ -6,7 +6,7 @@ void main() {
     const pkg = 'com.local.haley.jarvislocalarmqa7';
     for (final s in permissionSetupSteps) {
       final cmd = shellGrant(s.key, pkg);
-      if (const {'shizuku', 'allFiles', 'developer', 'shell', 'lockedWake', 'calendar', 'photos'}.contains(s.key)) {
+      if (const {'shizuku', 'allFiles', 'developer', 'shell', 'lockedWake', 'calendar', 'photos', 'autoStart'}.contains(s.key)) {
         expect(cmd, isNull, reason: s.key);
         continue;
       }

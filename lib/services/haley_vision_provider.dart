@@ -161,7 +161,10 @@ final class HaleyVisionProvider {
           {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,${base64Encode(photo)}'}},
         ]},
       ],
-      'max_tokens': 350,
+      // The owner's reply length, as for every answer (full answers by default): 350 cut
+      // "what do you see" off mid-sentence.
+      // Kept under what picture models take (some refuse more than 4096 with an error).
+      'max_tokens': settings.maxTokens.clamp(1024, 4096),
       'stream': false,
     });
     final client = (clientForPhoto ?? http.Client.new)();
@@ -172,7 +175,7 @@ final class HaleyVisionProvider {
         ..headers['Content-Type'] = 'application/json'
         ..body = payload;
       final response = await client.send(request).then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 90)); // a whole description takes longer than a line
       await settings.reloadFlags();
       if (!current() || !await unlocked() || !current()) {
         return 'The online reply was discarded because this review ended.';

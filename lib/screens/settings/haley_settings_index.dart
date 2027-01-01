@@ -168,7 +168,7 @@ final haleySettings = <HaleySetting>[
   HaleySetting('Anti-theft watch', 'sentry alarm breach guard', _At.phone),
   HaleySetting('Writing tools in other apps', 'rewrite proofread selected text', _At.phone),
   HaleySetting('Live interpreter', 'translate two people languages', _At.phone),
-  HaleySetting('Code Black: fake crash lock', 'lock down hide panic', _At.phone),
+  HaleySetting('Code Black: lockdown screen', 'lock down hide panic fake crash', _At.phone),
   HaleySetting('Phone details', 'battery storage top apps screen time readings', _At.phone),
 
   // Switches for what she may do.

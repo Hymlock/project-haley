@@ -115,7 +115,7 @@ class _HaleyShellStatusState extends State<HaleyShellStatus> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Keep the shell without Wi-Fi'),
             subtitle: const Text(
-              "Works until the phone restarts. While it is on, this phone's debugging service also answers on the networks the phone joins; only a computer you have allowed can use it.",
+              "Stays connected without Wi-Fi until the phone restarts. After a restart she connects again by herself once the phone is on Wi-Fi. While it is on, this phone's debugging service also answers on the networks the phone joins; only a computer you have allowed can use it.",
             ),
             value: _status['offlinePort'] == true,
             onChanged: _checking ? null : _keepOffline,

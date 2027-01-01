@@ -335,7 +335,8 @@ final class HaleyStudioServices implements StudioServices {
   @override
   Future<String> openApp(String name) async {
     final opened = await AppLauncherService.instance.launch(name);
-    if (opened == null) throw StudioNodeError('I could not find an app called $name.');
+    final missed = AppLauncherService.instance.notUp;
+    if (opened == null) throw StudioNodeError(missed != null ? AppLauncherService.notUpWords(missed) : 'I could not find an app called $name.');
     return opened;
   }
 

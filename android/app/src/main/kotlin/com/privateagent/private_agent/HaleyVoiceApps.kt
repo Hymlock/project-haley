@@ -32,6 +32,9 @@ object HaleyVoiceApps {
                         }.getOrNull()
                     })
                 }
+                // The phone's own app for a job ("clock"): its default, else the one its maker put on it.
+                call.method == "phoneDefault" && !name.isNullOrBlank() ->
+                    result.success(runCatching { com.local.haley.agent.HaleyVoiceApps.phoneDefault(app, name) }.getOrNull())
                 call.method != "open" || name.isNullOrBlank() -> result.notImplemented()
                 else -> result.success(com.local.haley.agent.HaleyAssistantSessionService.openVoiceApp(app, name))
             }

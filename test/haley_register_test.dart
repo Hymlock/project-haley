@@ -1217,6 +1217,8 @@ void main() {
                 'haley_files.dart',
                 'HaleyFiles.kt',
                 'FileWorkspace.kt',
+                // Reviewed Dec 30: the owner's Save diagnostics writes one text file to Downloads, after a confirm.
+                'HaleyDiagnosticsSave.kt',
               }.contains(name))
             continue;
           final source = file.readAsStringSync();

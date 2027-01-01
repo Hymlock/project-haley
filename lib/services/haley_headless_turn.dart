@@ -18,7 +18,7 @@ import 'haley_learned_meaning.dart';
 import 'haley_picture_options.dart';
 import 'haley_picture_board.dart' show HaleyPictureBoard;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'haley_experience.dart';
 import 'haley_reply_claims.dart';
 import 'haley_fact_fallback.dart';
@@ -31,6 +31,8 @@ import 'haley_captures.dart';
 import 'hermes_evolution_service.dart';
 import 'personality_service.dart';
 import 'haley_media_control.dart';
+import 'haley_listening_order.dart';
+import 'haley_open_then.dart';
 import 'haley_screen_goal.dart';
 import 'haley_screen_only.dart';
 import 'sound_radar_service.dart' show AcousticRequest;
@@ -1014,6 +1016,9 @@ class HaleyHeadlessTurn {
   /// when the owner separated their requests with punctuation.
   @visibleForTesting
   Future<Map<String, Object?>> dispatchFromHome(String said) async {
+    // A stop ends whatever of an earlier request is still to come (its next quick step, the rest
+    // after "which one?"), as a lock does; the stop itself is routed as before.
+    if (isStop(said)) _stopsHeard++;
     if (HaleyAccountRoute.privateCredentialReply(said) case final reply?) {
       return _private(reply);
     }
@@ -1029,12 +1034,92 @@ class HaleyHeadlessTurn {
     if (HaleyMultiRequest.split(said) case final parts?) {
       final account = HaleyAccountRoute.instance;
       final mine = [for (final p in parts) if (account.wants(HaleyHeard.normalize(p))) p];
+      if (mine.isEmpty && cardUnlocked && Zone.current[HaleyDocumentTools.turnKey] == null &&
+          HaleyMultiRequest.opensThenOwn(parts)) {
+        return _inOrder(parts);
+      }
       if (mine.isEmpty) return steps(said);
       if (!account.whole(HaleyHeard.normalize(said))) return _withAccounts(parts, mine);
     } else if (marked) {
       return steps(said);
     }
-    return run(HaleyHeard.normalize(said));
+    final whole = HaleyHeard.normalize(said);
+    // "Open WhatsApp and read my last message": one job in that app, done on the screen in the
+    // owner's own words, for any app on the phone (RedMagic, Dec 30: such words went to no route).
+    // Words one of her own routes takes whole ("open Spotify and play my liked songs") go there.
+    if (cardUnlocked && Zone.current[HaleyDocumentTools.turnKey] == null &&
+        // Her app opener (taught_skill) wants every "open ..."; a skill the owner taught by these words still runs.
+        !_quick.any((a) => a.op != 'taught_skill' && a.wants(whole)) && !HaleyAccountRoute.instance.wants(whole) &&
+        HaleyTaughtSkills.instance.matching(whole).isEmpty) {
+      if (await HaleyOpenThen.read(whole, HaleySkillPhone.launcherLabels) case final it?) return _openThen(whole, it);
+    }
+    return run(whole);
+  }
+
+  static int _stopsHeard = 0;
+  static final _stopWords = RegExp(
+      r"^(?:(?:hey )?(?:haley|jarvis),? )?(?:please )?(?:stop|cancel|halt|abort|never ?mind|forget (?:it|that)|enough|that'?s enough|don'?t)(?: (?:it|that|this|everything|all of it|all|the rest|now|please|then))*$");
+
+  /// The owner's words are a stop ("stop", "cancel that", "never mind", "stop listening").
+  @visibleForTesting
+  static bool isStop(String said) {
+    final t = said.toLowerCase().replaceAll(RegExp(r"[^a-z' ]"), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return _stopWords.hasMatch(t) || HaleyListeningOrder.endsConversation(said, studioRecording: false);
+  }
+
+  /// "Open the clock app" and what her own routes then do alone: one after the other, in this
+  /// turn, as each runs when asked by itself. A step that asks ("which Clock?") holds the rest
+  /// until it is answered; they then carry on. A step that could not be done ends it.
+  Future<Map<String, Object?>> _inOrder(List<String> parts) async {
+    final epoch = _lockEpoch, session = HaleyDocumentTools.sessionGeneration, stops = _stopsHeard;
+    // Locked, the card closed, or a stop said: nothing more of this request runs.
+    bool active() => cardUnlocked && epoch == _lockEpoch && session == HaleyDocumentTools.sessionGeneration && stops == _stopsHeard;
+    final said = <String>[];
+    var last = <String, Object?>{};
+    var opened = <String, Object?>{};
+    for (var i = 0; i < parts.length; i++) {
+      if (!active()) break;
+      final asking = HaleyNameMatch.instance.questionId;
+      final took = Stopwatch()..start();
+      last = await run(HaleyHeard.normalize(parts[i]));
+      // How long each step took, by its number only (RedMagic, Dec 31: 20 s for two quick steps).
+      debugPrint('[HaleyPanel] in order step=${i + 1}/${parts.length} ms=${took.elapsedMilliseconds} handled=${last['handled'] == true}');
+      final spoken = '${last['spoken'] ?? ''}'.trim();
+      if (last['handled'] != true) {
+        said.add(i == 0 ? 'I could not do "${parts[i]}", so I did not go on.' : 'I could not do "${parts[i]}".');
+        break;
+      }
+      if (spoken.isNotEmpty) said.add(spoken);
+      // An app the card opens itself ("open my calendar") is still opened when more follows.
+      if (last['launch'] != null && opened.isEmpty) opened = {'launch': last['launch']};
+      final now = HaleyNameMatch.instance.questionId;
+      if (now != null && now != asking) {
+        final rest = parts.sublist(i + 1);
+        if (rest.isNotEmpty) {
+          HaleyNameMatch.instance.carryOn((_) async {
+            if (!active()) return null;
+            return '${(await _inOrder(rest))['spoken'] ?? ''}'.trim();
+          });
+        }
+        return {...opened, ...last, 'spoken': said.join(' ')};
+      }
+      if (spoken.endsWith('?') || last['choices'] != null) {
+        final rest = parts.sublist(i + 1);
+        if (rest.isNotEmpty) said.add('After that, ask me for ${rest.map((r) => '"$r"').join(' and ')} again.');
+        break;
+      }
+    }
+    return {...opened, ...last, 'handled': true, 'spoken': said.join(' ')};
+  }
+
+  /// [words] open an app and do something in it: on the screen when she can; else the app opens
+  /// and she says what was left undone.
+  Future<Map<String, Object?>> _openThen(String words, ({String app, String rest}) it) async {
+    if (HaleyScreenGoal.can) return _askScreenGoal(words);
+    final opened = await run('open ${it.app}');
+    final spoken = opened['spoken'];
+    if (opened['handled'] != true || spoken is! String || spoken.trim().endsWith('?')) return opened;
+    return {...opened, 'spoken': '${spoken.trim()} Doing "${it.rest}" in it needs my online model, so I did not do that part.'};
   }
 
   /// Account requests mixed with others: the others run first as their own request, with their own
@@ -1495,8 +1580,18 @@ class HaleyHeadlessTurn {
           // end in another one.
           final ran = cardUnlocked ? await runSkillById(asked.skill!, asked.request, _quick) : HaleyOutcome.notMine;
           if (!ran.mayTryNext) return {..._done(ran.spoken), ...ran.asResult};
-          final ops = {for (final o in HaleyOps.serving(asked.skill!)) o.id};
-          final tried = _quick.any((a) => ops.contains(a.op)) ? null : await _try(asked.request, direct: false);
+          // Nothing was started by id (only looking and opening run that way). The owner has just
+          // said yes to these very words, read back to them, so they are done as if the owner had
+          // said them (review Dec 30, #7: "can you please call Mom", yes, then "I could not do
+          // that one" for every call and text that was reworded).
+          // Marked as said yes to, so the same words are not asked about a second time.
+          _yesTo = asked.request;
+          final Map<String, Object?>? tried;
+          try {
+            tried = cardUnlocked ? await _runOnce(asked.request) : null;
+          } finally {
+            _yesTo = null;
+          }
           return tried?['handled'] == true ? tried! : _done('I could not do that one. Nothing was changed.');
         }
       }
@@ -1510,7 +1605,18 @@ class HaleyHeadlessTurn {
       if (cardUnlocked && Zone.current[HaleyDocumentTools.turnKey] == null) {
         final apps = names.waitingKind == 'app';
         // An app she did not offer, said to "which app?", opens as well.
-        final picked = await names.reply(said) ?? (apps ? await HaleySkillPhone.bareApp(said) : null);
+        String? picked;
+        // An app she did not offer is still the answer, and the rest of the request carries on
+        // (asked before the reply, which drops the question when the words are none of its choices).
+        final offered = HaleyQuestions.choices.any((c) => HaleyNameMatch.plain(c) == HaleyNameMatch.plain(said));
+        if (apps && !offered) {
+          final bare = await HaleySkillPhone.bareApp(said);
+          if (bare != null) {
+            picked = await names.carryOnWith(bare);
+            names.clear();
+          }
+        }
+        picked ??= await names.reply(said);
         final did = _pickedDid;
         _pickedDid = null;
         if (picked != null) return {'handled': true, 'spoken': picked, ...?names.takeDid(), ...?did, ..._choices()};
@@ -1762,6 +1868,10 @@ class HaleyHeadlessTurn {
     // Use the owner's words, not text rewritten by a model or the planner.
     if (Zone.current[HaleyDocumentTools.turnKey] == null) {
       final pick = await HaleyModelPickVoice.instance.answer(heard, unlocked: cardUnlocked);
+      if (pick != null && HaleyModelPickVoice.instance.neededScreen && cardUnlocked) {
+        // Downloads, checks and new models are served by her screen only: it takes the owner's words.
+        return {..._done('Model downloads and checks run on Haley\'s screen. Opening it now.'), 'launch': 'haley-app', 'words': heard};
+      }
       if (pick != null) return _done(pick);
     }
     final model = await HaleyAppControl.instance.answerHomeModel(heard,
@@ -2175,7 +2285,20 @@ class HaleyHeadlessTurn {
   static bool _lockedAsk(String t) {
     if (privateWords(t) || FileRequest.parse(t) != null) return true;
     final wanted = HaleySkillBook.match(t);
-    return (wanted != null && _lockedPrivate.hasMatch(wanted.id)) || _someonesNumber.hasMatch(t);
+    return (wanted != null && _lockedPrivate.hasMatch(wanted.id)) || _someonesNumber.hasMatch(t) || _readsPrivateRoute(t);
+  }
+
+  /// What the lock screen's "is this private?" answers for [t].
+  @visibleForTesting
+  static bool lockedPrivateForTest(String t) => _lockedAsk(t);
+
+  /// The words go to a route that reads the owner's own things (the calendar, notes, to-dos): the
+  /// same readers the unlocked card uses, so the lock screen cannot miss what they take (phone
+  /// check, Dec 30: "when is my next payday" went to the chat model while locked).
+  static bool _readsPrivateRoute(String t) {
+    if (HaleyCalendar.whenAsked(t) != null || HaleyCalendar.asksAboutDay(t)) return true;
+    final type = JarvisIntent.fallback(t).type;
+    return type == JarvisIntentType.calendar || type == JarvisIntentType.routine || HaleyRouter.personalListTypes.contains(type);
   }
 
   ({String request, DateTime until, bool screen, HaleySkill? skill, bool asked})? _routerAsk;
@@ -2186,6 +2309,10 @@ class HaleyHeadlessTurn {
     HaleyQuestions.instance.ask('router', words,
         waiting: () => _routerAsk == it && DateTime.now().isBefore(it.until), drop: () => _routerAsk = null);
   }
+
+  /// The words the owner has just said yes to, while they run (independent review, Dec 30: a yes
+  /// to "Did you mean" must not bring the same question back).
+  String? _yesTo;
 
   /// Asks before [request] is done: by [skill], or on her own screen without one.
   Map<String, Object?> _askRouted(String request, String words, {HaleySkill? skill}) {
@@ -2268,7 +2395,7 @@ class HaleyHeadlessTurn {
           }
         }) : null;
     final routed = await pickSkill(t, conversation:consult, screen: screen.label, onScreen: screen.skills,
-      apps: () => launcherNamesMentioned(t), mayOnline: mayRouteOnline(t, unlocked: wasOpen,
+      apps: () => launcherNamesMentioned(t), talkFirst: true, mayOnline: mayRouteOnline(t, unlocked: wasOpen,
         inStep: Zone.current[HaleyDocumentTools.turnKey] != null || !allowFallback || !direct),
       mayLoad: () => cardUnlocked, ask: restateForTest);
     // Keep native app opening/closing on the panel. For other unclaimed
@@ -2341,13 +2468,15 @@ class HaleyHeadlessTurn {
       // Asked first when the skill the model named, or the skill its rewording would actually
       // run, sends, deletes or spends: the two can differ.
       final runs = HaleySkillBook.match(again);
-      if (HaleySkillRouter.confirmFirst(pick!.skill!, again) || (runs != null && HaleySkillRouter.confirmFirst(runs, again))) {
+      final saidYes = _yesTo != null && _yesTo!.toLowerCase() == own?.toLowerCase();
+      final named = pick!.skill!;
+      if (!saidYes && (HaleySkillRouter.confirmFirst(named, again) || (runs != null && HaleySkillRouter.confirmFirst(runs, again)))) {
         how = 'asked first';
-        out = _askRouted(own!, 'Did you mean: $again? Say yes.', skill: pick.skill);
+        out = _askRouted(own!, 'Did you mean: $again? Say yes.', skill: named);
       } else {
         // The skill that was picked, by its id; only words it does not take go round the routes.
         // Locked, the old way keeps its own say on what may be told.
-        final ran = cardUnlocked ? await runSkillById(pick.skill!, again, _quick) : HaleyOutcome.notMine;
+        final ran = cardUnlocked ? await runSkillById(named, again, _quick) : HaleyOutcome.notMine;
         if (ran.mayTryNext) {
           if (routed.why == 'conversation') return _private(HaleyConsult.unavailable);
           out = await _try(again, direct:false);

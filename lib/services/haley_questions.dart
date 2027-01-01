@@ -18,9 +18,22 @@ enum HaleyReply {
   static const _filler = 'please|haley|thanks|thank you|now|it|that|this|them|these|those|all|all right|alright|right|then|just|for me|perfect|great|good'
       '|the (?:files?|folders?|documents?|copy|text|message|email|reply|change|photos?|pictures?)';
   static const _yes = 'yes|yeah|yep|yup|sure|sure thing|ok|okay|confirm|confirmed|correct|right|thats (?:right|it|fine|good|correct)|of course|absolutely|definitely'
-      '|go ahead|go for it|do it|do that|please do|sounds good';
+      '|go ahead|go for it|do it|do that|please do|sounds good'
+      // Said as people say them (review Dec 30, #18): each is still only a yes when it is the whole answer.
+      '|alright|all right|that works|that works for me|works for me|sounds great|sounds right|yes please'
+      '|(?:yes )?(?:im|i am) sure|(?:yes )?(?:im|i am) certain|for sure|lets do it';
   static const _no = 'no|nope|nah|no way|cancel|stop|dont|do not|never ?mind|not now|not yet|later|dismiss|forget it|skip it'
       '|leave (?:it|them|that)(?: (?:alone|off|be|as it is|as it was|out|there))?';
+  // Backing out, as people say it (review Dec 30, #9 and #18: "actually, never mind" was read back
+  // as the text of a message). Each is only an answer when it is the whole of what was said, so
+  // "actually, send it" and "wait, do it" stay what they say.
+  static final _backOut = RegExp('^(?:(?:$_filler) )*(?:actually (?:no|nope|never ?mind|cancel(?: that| it)?|forget it|dont|not now|scratch that)'
+      '|i (?:have |ve )?changed my mind|changed my mind|scratch that|forget (?:about )?(?:it|that)|no thanks|no thank you'
+      '|dont do (?:it|that)|please dont|no dont|abort)(?: (?:$_filler))*\$');
+  // Softer ones that could also be the words of a message ("not today", "hold on"): not read as a
+  // no where the owner is dictating text.
+  static final _holdOff = RegExp('^(?:(?:$_filler) )*(?:wait|hold on|hang on|hold it|not really|i dont think so|let me think(?: about it)?'
+      '|not right now|not today|maybe later)(?: (?:a (?:sec|second|minute|moment)))?(?: (?:$_filler))*\$');
   static final _never = RegExp(
       '^(?:(?:$_filler) )*(?:$_yes)(?: (?:$_yes|$_filler))*(?: and)? (?:dont|do not|never|no need to|stop) (?:ask|asking|check|checking)(?: me)?(?: about (?:it|that|this))?(?: again| next time| any ?more)?\$'
       '|^(?:(?:$_yes) )?(?:and )?always(?: (?:allow|do))?(?: (?:it|that|this))?\$');
@@ -36,7 +49,9 @@ enum HaleyReply {
   /// whole of what was said must be the answer: "yes, and play some music" and "cancel my alarm" are
   /// new requests. [verbs] are the question's own, "send" for a message: a yes that names what
   /// another question would do is not a yes to this one.
-  static HaleyReply? read(String said, {Set<String> verbs = const {}}) {
+  /// [holdOff]: "wait", "not today" and the like count as a no; off where the answer is the text of
+  /// a message.
+  static HaleyReply? read(String said, {Set<String> verbs = const {}, bool holdOff = true}) {
     final t = plain(said);
     if (t.isEmpty || t.length > 80) return null;
     final own = verbs.isEmpty ? '' : '|${verbs.map(RegExp.escape).join('|')}';
@@ -45,6 +60,7 @@ enum HaleyReply {
         own.isNotEmpty && RegExp('^(?:(?:$_yes) )*always (?:${own.substring(1)})(?: (?:$_filler))*\$').hasMatch(t);
     if (always) return HaleyReply.always;
     if (RegExp('^(?:(?:$_filler) )*(?:$_no$keep)(?: (?:$_no$keep|$_filler|send|save|delete|upload|open|do$own))*\$').hasMatch(t)) return HaleyReply.no;
+    if (_backOut.hasMatch(t) || holdOff && _holdOff.hasMatch(t)) return HaleyReply.no;
     if (RegExp('^(?:(?:$_filler) )*(?:$_yes$own)(?: (?:$_yes$own|$_filler))*\$').hasMatch(t)) return HaleyReply.yes;
     return null;
   }
@@ -54,7 +70,8 @@ enum HaleyReply {
     return r == HaleyReply.yes || r == HaleyReply.always;
   }
 
-  static bool isNo(String said, {Set<String> verbs = const {}}) => read(said, verbs: verbs) == HaleyReply.no;
+  static bool isNo(String said, {Set<String> verbs = const {}, bool holdOff = true}) =>
+      read(said, verbs: verbs, holdOff: holdOff) == HaleyReply.no;
 }
 
 /// A question of hers that waits for the owner.

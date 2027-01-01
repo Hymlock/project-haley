@@ -259,7 +259,11 @@ public final class HaleySensorAlerts {
         if (number == null || number.isBlank() || Build.VERSION.SDK_INT >= 23
                 && c.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return false;
         try {
-            android.telephony.SmsManager sms = c.getSystemService(android.telephony.SmsManager.class);
+            // getSystemService gives an SmsManager only from Android 12; before that it is null and the
+            // text was never sent (review Dec 30, #4). The same choice as HaleySms.
+            @SuppressWarnings("deprecation")
+            android.telephony.SmsManager sms = Build.VERSION.SDK_INT >= 31
+                ? c.getSystemService(android.telephony.SmsManager.class) : android.telephony.SmsManager.getDefault();
             if (sms == null) return false;
             PendingIntent result = PendingIntent.getBroadcast(c,7315,
                 new Intent(c,Answer.class).setAction("haley.fall.SENT"),

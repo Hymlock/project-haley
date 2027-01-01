@@ -168,7 +168,51 @@ class JarvisIntent {
       '|^(?:every|each) (?:day|morning|afternoon|evening|night|hour|week|weekday|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\\b.* $_orders\\b'
       '|^(?:make|create|build|set up) (?:me )?(?:an? |my )?(?:new )?(?:workflow|routine|automation|shortcut|macro|skill|rule)\\b');
 
+  /// Features that do something to the phone or open a screen of hers (air gestures answer a question
+  /// about themselves, so they are not here). A word that names one is
+  /// only a hint: a question about it or a "don't" is talk, never the order (review Dec 30, #12:
+  /// "what is Code Black" and "how do I turn on the light in my car" set them off).
+  static const _doers = {
+    JarvisIntentType.system, JarvisIntentType.workflow, JarvisIntentType.routine,
+    JarvisIntentType.smartHome, JarvisIntentType.macro,
+    JarvisIntentType.polyglotDiplomat, JarvisIntentType.codeBlack, JarvisIntentType.floatingCopilot,
+    JarvisIntentType.opticalSolver, JarvisIntentType.networkAudit,
+  };
+  // "What is this" and "what do you see" ask her to look, and "is the porch light on" asks for a
+  // reading: those stay with their features. Only asking what a feature is or how it works is talk.
+  static final _aboutIt = RegExp(
+      r"^(?:(?:hey |ok |okay )?haley,? |so,? |um,? |and )*(?:why\b|how (?:do|does|did|can|could|would|should|come)\b"
+      r"|(?:what|whats|what's) (?:is|are|was|were|does) (?:a |an |the )?(?!this\b|that\b|on\b|it\b|playing\b)\w"
+      r"|tell me (?:about|what|why|how)\b|explain\b|describe\b|define\b|meaning of\b)",
+      caseSensitive: false);
+  static final _notThis = RegExp(r"\b(?:don'?t|do not(?! disturb)|never)\b", caseSensitive: false);
+
+  // The words that are the request itself: up to the first break into another thought. A "don't"
+  // after that is about something else ("turn off wifi, I don't need it" is still the command).
+  static final _lead = RegExp(
+      r"^(?:(?:hey|ok|okay|oh|so|um|uh|well|no|nope|please|and|but|haley)\b[\s,;.!?]*)+", caseSensitive: false);
+  static final _thought = RegExp(r"[,;.!?]|\s(?:because|since|cause|cuz|so|but|as)\s", caseSensitive: false);
+
+  /// True when [command] talks about a feature instead of asking for it: a question about it, or a
+  /// "don't"/"never" that negates the request itself.
+  static bool talksAbout(String command) {
+    final t = command.trim();
+    if (_aboutIt.hasMatch(t)) return true;
+    // Leading words that only address her or answer ("Haley, don't…", "no, never…") are not the
+    // break: the request begins after them.
+    final r = t.replaceFirst(_lead, '');
+    final cut = _thought.firstMatch(r);
+    return _notThis.hasMatch(cut == null ? r : r.substring(0, cut.start));
+  }
+
   factory JarvisIntent.fallback(String command) {
+    final found = JarvisIntent._matched(command);
+    return _doers.contains(found.type) && talksAbout(command)
+        ? const JarvisIntent(type: JarvisIntentType.chat, spoken: '')
+        : found;
+  }
+
+  static JarvisIntent _matched(String command) {
     final lower = command.toLowerCase().trim();
     if (forLater(command)) return const JarvisIntent(type: JarvisIntentType.chat, spoken: '');
 
@@ -477,6 +521,7 @@ class JarvisIntent {
     // 6. Calendar & Reminders
     if (lower.contains('calendar') ||
         HaleyCalendar.asksAboutDay(command) ||
+        HaleyCalendar.whenAsked(command)?.mine == true ||
         lower.contains('my schedule') ||
         lower.contains('appointments') ||
         lower.startsWith('remind me ') ||
@@ -1735,6 +1780,7 @@ You cannot directly tap the screen in this mode. If the user asks you to perform
     }
 
     String buffer = '';
+    final hidden = ThinkingFilter();
     await for (final chunk in res.stream.transform(utf8.decoder)) {
       buffer += chunk;
       while (buffer.contains('\n')) {
@@ -1747,6 +1793,8 @@ You cannot directly tap the screen in this mode. If the user asks you to perform
           final data = line.substring(5).trim();
           if (data == '[DONE]') {
             if (!await sameTarget()) throw revoked;
+            final tail = hidden.finish();
+            if (tail.isNotEmpty) yield tail;
             return;
           }
           String? content;
@@ -1760,12 +1808,19 @@ You cannot directly tap the screen in this mode. If the user asks you to perform
           } on Object {
             // Ignore malformed SSE fragments, not an authorization change.
           }
+          if (content != null) content = hidden.feed(content);
           if (content != null && content.isNotEmpty) {
             if (!await sameTarget()) throw revoked;
             yield content;
           }
         }
       }
+    }
+    // Words held back in case they began a thinking tag are said once the answer has ended.
+    final tail = hidden.finish();
+    if (tail.isNotEmpty) {
+      if (!await sameTarget()) throw revoked;
+      yield tail;
     }
     if (!await sameTarget()) throw revoked;
   }
@@ -1795,13 +1850,30 @@ You cannot directly tap the screen in this mode. If the user asks you to perform
     if (await refusal?.call() case final denied?) return denied;
     final last = await _fromSource(userQuestion, pages == null ? toolResult : '$pages\n\n$toolResult', history);
     if (await refusal?.call() case final denied?) return denied;
-    return _missing.hasMatch(last) ? 'I looked in several places and could not find that.' : last;
+    if (!_missing.hasMatch(last)) return last;
+    // Not in what she read: a question that is not about something live she may still know (Dec 31:
+    // "why is the sky blue" was answered "The provided data does not explain... MISSING").
+    if (JarvisIntent.liveFactQuery(userQuestion.toLowerCase()) == null) {
+      try {
+        final known = (await chat(message: userQuestion, offlineVoice: true).timeout(const Duration(seconds: 40))).trim();
+        if (await refusal?.call() case final denied?) return denied; // stopped while she thought
+        if (known.isNotEmpty && !_missing.hasMatch(known)) {
+          final filtered = HaleyReplyClaims.filter(known, question: userQuestion);
+          return filtered == known ? 'I could not find that in what I read. From what I know: $known' : filtered;
+        }
+      } on Object {
+        // said below
+      }
+    }
+    return 'I looked in several places and could not find that.';
   }
 
   /// Replaces the second round's page reading in a test.
   Future<String?> Function(String question)? readWebForTest;
 
-  static final _missing = RegExp(r'^\W*MISSING\b');
+  /// The one word, at the start or at the end: a small model often says a sentence and then the
+  /// word (Dec 31: "The provided data does not explain why the sky is blue. MISSING").
+  static final _missing = RegExp(r'^\W*MISSING\b|\bMISSING\W*$');
 
   /// [more]: another round can follow, so a source without the answer is told by the one word MISSING.
   Future<String> _fromSource(String userQuestion, String toolResult, List<Map<String, String>> history, {bool more = false}) async {
@@ -2090,13 +2162,13 @@ HUMAN SPOKEN DELIVERY GUIDELINES:
       }
       final choice = choices[0];
       final content = choice?['message']?['content'];
-      if (content is String && content.trim().isNotEmpty) return content;
+      if (content is String && ThinkingFilter.strip(content).trim().isNotEmpty) return ThinkingFilter.strip(content);
       // Some providers return content as a list of parts.
       if (content is List) {
         final joined = content
             .map((p) => p is Map ? '${p['text'] ?? ''}' : '$p')
             .join();
-        if (joined.trim().isNotEmpty) return joined;
+        if (ThinkingFilter.strip(joined).trim().isNotEmpty) return ThinkingFilter.strip(joined);
       }
       // Reasoning models can spend the entire completion budget on hidden
       // reasoning and return empty content with finish_reason == 'length'.
@@ -2121,3 +2193,68 @@ HUMAN SPOKEN DELIVERY GUIDELINES:
 bool searchAsked(String lower) =>
     RegExp(r'^(search|look up|google|find out|check online)\b').hasMatch(lower.trim()) ||
     RegExp(r'\b(search the web|search online|search the internet|on the internet|look (it|that|this) up)\b').hasMatch(lower);
+
+
+/// A reasoning model's "<think>...</think>" section is its working, never part of her answer
+/// (review Dec 30, #23: through Ollama, NVIDIA or an own address it was read aloud). [feed] takes a
+/// streamed answer piece by piece; a tag split across pieces is held until it is whole.
+final class ThinkingFilter {
+  static final _section = RegExp(r'<think(?:ing)?>[\s\S]*?(?:</think(?:ing)?>\s*|$)', caseSensitive: false);
+
+  /// [text] without its thinking sections (an unclosed one runs to the end).
+  static String strip(String text) => text.contains('<think') || text.contains('<THINK')
+      ? text.replaceAll(_section, '').trimLeft()
+      : text;
+
+  bool _inside = false, _started = false;
+  String _held = '';
+
+  String feed(String piece) {
+    var t = _held + piece;
+    _held = '';
+    final out = StringBuffer();
+    while (t.isNotEmpty) {
+      final lower = t.toLowerCase();
+      if (_inside) {
+        final end = RegExp(r'</think(?:ing)?>').firstMatch(lower);
+        if (end == null) {
+          final cut = lower.lastIndexOf('<');
+          if (cut >= 0) _held = t.substring(cut);
+          return out.toString();
+        }
+        _inside = false;
+        t = t.substring(end.end).replaceFirst(RegExp(r'^\s+'), '');
+        continue;
+      }
+      final open = RegExp(r'<think(?:ing)?>').firstMatch(lower);
+      if (open != null) {
+        out.write(t.substring(0, open.start));
+        _inside = true;
+        t = t.substring(open.end);
+        continue;
+      }
+      final cut = lower.lastIndexOf('<');
+      if (cut >= 0 && '<thinking>'.startsWith(lower.substring(cut))) {
+        out.write(t.substring(0, cut));
+        _held = t.substring(cut);
+      } else {
+        out.write(t);
+      }
+      break;
+    }
+    var said = out.toString();
+    if (!_started) {
+      said = said.replaceFirst(RegExp(r'^\s+'), '');
+      if (said.isNotEmpty) _started = true;
+    }
+    return said;
+  }
+
+  /// The answer has ended: what was held back as a possible tag start is plain text after all
+  /// ("x < y", or an answer ending in "<"). Nothing inside an unclosed thinking section.
+  String finish() {
+    final tail = _inside ? '' : _held;
+    _held = '';
+    return _started ? tail : tail.trimLeft();
+  }
+}

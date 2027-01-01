@@ -38,6 +38,4 @@ SOFTWARE.
 
 ## Other third-party notices
 
-The verbatim licence texts and notices for the bundled libraries are in `assets/haley/license_texts.txt`, which the app shows: ONNX Runtime (MIT); iroh (MIT, also Apache-2.0); Shizuku-API (MIT); PDFium (BSD-3-Clause, parts Apache-2.0); libarchive (BSD-2-Clause); JGit (Eclipse Distribution License 1.0); the Conscrypt NOTICE; the ZXing NOTICE; and the full Apache License 2.0, which covers sherpa-onnx, Kokoro, PaddleOCR, all-MiniLM-L6-v2, ZXing, Conscrypt, AppAuth, AndroidX, the libarchive Android wrapper, libadb-android, the Apache-2.0 parts of PDFium, and iroh's alternative licence. The model licences, with the MIT text for Silero VAD and M2M100 418M, are in `assets/haley/license_models.txt`. [SOURCES.md](SOURCES.md) lists the same components with their sources.
-
 Notices for the Dart packages, native libraries and models Haley uses are in the `legal/` folder (`legal/DART-PACKAGE-LICENSES.md`, `legal/NATIVE-AND-MODEL-LICENSES.md`).

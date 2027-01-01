@@ -359,7 +359,9 @@ public final class HaleyAdbShell {
                     if (connectLocalPort(m)) { lastError = ""; return true; }
                 }
             }
-            if (!wirelessOn(app) && ownerAsked && onWifi(app) && secureGranted(app)) {
+            // Owner, Dec 30: after a phone restart she reconnects by herself "as long as I have already
+            // turned it on to remain connected": only with the keep-connected switch on, never without it.
+            if (!wirelessOn(app) && (ownerAsked || routeOn(app) && offlinePort(app)) && onWifi(app) && secureGranted(app)) {
                 // Owner, Dec 8: with the secure-settings grant, the owner's tap switches Wireless
                 // debugging on (Android allows it only on Wi-Fi), so a restart needs no trip to
                 // Developer options.
@@ -617,13 +619,28 @@ public final class HaleyAdbShell {
         }
     }
 
+    /**
+     * After a phone restart, or when Android closed Haley: with the shell route and the
+     * keep-connected switch both on, and Haley paired, she connects again by herself. With either
+     * switch off nothing happens.
+     */
+    public static void comeBack(Context c) {
+        final Context app = c.getApplicationContext();
+        if (!routeOn(app) || !offlinePort(app) || !prefs(app).getBoolean("paired", false)) return;
+        WORK.execute(() -> {
+            boolean ok = connect(app);
+            HaleyDiagnostics.init(app);
+            HaleyDiagnostics.line("shell came back by itself=" + ok + (ok ? "" : " (" + lastError + ")"));
+        });
+    }
+
     // ---- "the skill shell is off" ----------------------------------------------------------
 
     private static final int OFF_NOTE_ID = 4191;
 
     static boolean routeOn(Context app) {
         return app.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                .getBoolean("flutter.haley_skill_shell", false);
+                .getBoolean("flutter.haley_skill_shell", true); // on by default, as in Dart (HaleyShell.on, 7dacfae0)
     }
 
     /**

@@ -13,14 +13,17 @@ final class HaleyLongAnswer {
     interface Piece { boolean say(String words); }
 
     /** Pieces of words: a short first stretch, so she starts talking soon, then the most the engine gives. */
-    static final int FIRST = 72, NEXT = 1024, LEGACY_NEXT = 192;
+    // The first stretch is long enough that saying it covers writing the next one: at 40 tokens
+    // the first part was 59 characters and she fell silent 15 s after it (RedMagic, Dec 31). Her
+    // first words come sooner from the cores left free and "One moment", not from a shorter start.
+    static final int FIRST = 72, LEAST_NEXT = 72, NEXT = 1024, LEGACY_NEXT = 192;
     private static final double NEXT_SECONDS = 12.0;
 
     /** First complete sentence sooner; then aim for about twelve seconds of decoding per piece. */
     static int nextBudget(long tokens, long micros) {
         if (tokens <= 0 || micros <= 0) return LEGACY_NEXT;
         double expected = tokens * (NEXT_SECONDS * 1_000_000.0) / micros;
-        return (int) Math.max(FIRST, Math.min(NEXT, expected));
+        return (int) Math.max(LEAST_NEXT, Math.min(NEXT, expected));
     }
     /** Mirrors the native clamp, so hitting a smaller real window still continues the answer. */
     static int usedLimit(int requested, int window, int promptTokens, boolean supportsLongAnswers) {

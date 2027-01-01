@@ -46,7 +46,7 @@ class HaleyPictureActions {
 
   /// [made]: only a caller that knows Haley generated the picture passes true. Shared,
   /// opened, edited or mixed pictures leave it false, so Details never claims a false origin.
-  static Future<void> details(BuildContext context, Uint8List bytes, {bool made = false}) async {
+  static Future<void> details(BuildContext context, Uint8List bytes, {bool made = false, String? title}) async {
     final codec = await instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     final w = frame.image.width, h = frame.image.height;
@@ -57,12 +57,22 @@ class HaleyPictureActions {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Picture details'),
-        content: Text('$w × $h pixels\n${_isPng(bytes) ? 'PNG' : 'JPEG'}, $kb KB'
-            '${made ? '\nMade on this phone by Haley. Also kept in Generated images.' : ''}'),
+        // Its whole name first (owner, Dec 30: picture information cut off), and it scrolls.
+        content: SingleChildScrollView(child: Text(facts(title, w, h, png: _isPng(bytes), kb: kb, made: made))),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close'))],
       ),
     );
   }
+
+  /// What Details says: the picture's whole name, its size and kind, and Haley as its maker only
+  /// when she made it.
+  static String facts(String? title, int w, int h, {required bool png, required String kb, required bool made}) =>
+      '${title == null || title.trim().isEmpty ? '' : '${title.trim()}\n'}$w × $h pixels\n${png ? 'PNG' : 'JPEG'}, $kb KB'
+      '${made ? '\n$madeLine' : ''}';
+
+  /// True of every picture in her library: made here, or by a connected service she asked, or
+  /// her edit of a picture; "on this phone" is not (owner, Dec 30).
+  static const madeLine = 'Made by Haley. Also kept in Generated images.';
 
   /// The card table's own actions for a picture (bring to front, send to back, duplicate,
   /// reset size, edit, make another, take off the table), set by the table. Each puts the
@@ -80,11 +90,12 @@ class HaleyPictureActions {
       if (fullScreen && toCardHere != null)
         HaleyPictureMenuItem(Icons.picture_in_picture_alt_rounded, 'Show as a card', toCardHere!)
       else if (showOpen && !fullScreen)
-        HaleyPictureMenuItem(Icons.open_in_full, 'Open full screen', () async => HaleyPictureViewer.open(context, images, index, made: made)),
+        HaleyPictureMenuItem(Icons.open_in_full, 'Open full screen', () async => HaleyPictureViewer.open(context, images, index, made: made,
+            titles: title == null ? null : [for (var i = 0; i < images.length; i++) i == index ? title : null])),
       ...table,
       HaleyPictureMenuItem(Icons.download_rounded, 'Save to device', () async => save(context, bytes), sub: 'In your Haley folder'),
       HaleyPictureMenuItem(Icons.share_rounded, 'Share', () async => share(context, bytes)),
-      HaleyPictureMenuItem(Icons.info_outline, 'Details', () async => details(context, bytes, made: made)),
+      HaleyPictureMenuItem(Icons.info_outline, 'Details', () async => details(context, bytes, made: made, title: title)),
       ...tableTail?.call(context, bytes) ?? const <HaleyPictureMenuItem>[],
     ];
     await cardMenu(context, items, title: title);
@@ -239,7 +250,10 @@ class HaleyPictureViewer extends StatefulWidget {
 
   /// Haley generated these pictures (see [HaleyPictureActions.details]).
   final bool made;
-  const HaleyPictureViewer({super.key, required this.images, this.initialIndex = 0, this.made = false});
+
+  /// Each picture's name, shown whole at the top when it is open; null or shorter: none.
+  final List<String?>? titles;
+  const HaleyPictureViewer({super.key, required this.images, this.initialIndex = 0, this.made = false, this.titles});
 
   static _HaleyPictureViewerState? _active;
 
@@ -258,7 +272,7 @@ class HaleyPictureViewer extends StatefulWidget {
     return a == null ? null : a.widget.images[a._index];
   }
 
-  static Future<void> open(BuildContext context, List<Uint8List> images, int index, {Rect? source, bool made = false}) {
+  static Future<void> open(BuildContext context, List<Uint8List> images, int index, {Rect? source, bool made = false, List<String?>? titles}) {
     if (index < 0 || index >= images.length || images[index].isEmpty) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         const SnackBar(content: Text('Picture unavailable. Try opening it from your library.')),
@@ -271,7 +285,7 @@ class HaleyPictureViewer extends StatefulWidget {
       barrierColor: Colors.black,
       transitionDuration: reduced ? Duration.zero : const Duration(milliseconds: 220),
       reverseTransitionDuration: reduced ? Duration.zero : const Duration(milliseconds: 180),
-      pageBuilder: (_, _, _) => HaleyDark(child: HaleyPictureViewer(images: images, initialIndex: index, made: made)),
+      pageBuilder: (_, _, _) => HaleyDark(child: HaleyPictureViewer(images: images, initialIndex: index, made: made, titles: titles)),
       transitionsBuilder: (route, animation, _, child) {
         if (reduced) return child;
         final size = MediaQuery.sizeOf(route);
@@ -363,6 +377,13 @@ class _HaleyPictureViewerState extends State<HaleyPictureViewer> {
     _scaleState(_index).reset();
   }
 
+  /// The open picture's whole name, or null.
+  String? get _title {
+    final all = widget.titles;
+    final t = all != null && _index < all.length ? all[_index]?.trim() : null;
+    return t == null || t.isEmpty ? null : t;
+  }
+
   void _go(int delta) {
     final target = (_index + delta).clamp(0, widget.images.length - 1);
     if (target != _index) {
@@ -373,7 +394,7 @@ class _HaleyPictureViewerState extends State<HaleyPictureViewer> {
   Future<void> _menu() async {
     HaleyPictureActions.toCardHere = HaleyPictureViewer.toCard == null ? null : () async { _asCard(); };
     try {
-      await HaleyPictureActions.menu(context, widget.images, _index, fullScreen: true, made: widget.made);
+      await HaleyPictureActions.menu(context, widget.images, _index, fullScreen: true, made: widget.made, title: _title);
     } finally {
       HaleyPictureActions.toCardHere = null;
     }
@@ -450,7 +471,7 @@ class _HaleyPictureViewerState extends State<HaleyPictureViewer> {
         HaleyPictureActions.share(context, bytes);
         return 'Opening sharing.';
       case ViewerAct.details:
-        HaleyPictureActions.details(context, bytes, made: widget.made);
+        HaleyPictureActions.details(context, bytes, made: widget.made, title: _title);
         return 'Here are its details.';
       case ViewerAct.menu:
         _menu();
@@ -539,7 +560,25 @@ class _HaleyPictureViewerState extends State<HaleyPictureViewer> {
                       onPressed: _close,
                     ),
                   ),
-                  const Spacer(),
+                  if (_title case final name?)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: _glass(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          // A very long name scrolls in its own space and never covers the picture.
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .25),
+                            child: SingleChildScrollView(
+                              child: Text(name, key: const ValueKey('viewer-title'), softWrap: true,
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   if (HaleyPictureViewer.toCard != null)
                     _glass(
                       child: IconButton(
@@ -564,10 +603,13 @@ class _HaleyPictureViewerState extends State<HaleyPictureViewer> {
             alignment: Alignment.bottomCenter,
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
                 child: _glass(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  // Every option stays whole on a narrow phone or with large text: they go on to a
+                  // second row instead of running off the screen (owner, Dec 30).
+                  child: Wrap(
+                    key: const ValueKey('viewer-actions'),
+                    alignment: WrapAlignment.center,
                     children: [
                       _action(Icons.zoom_in_rounded, 'Zoom in', () => _zoom(1.5)),
                       _action(Icons.zoom_out_rounded, 'Zoom out', () => _zoom(1 / 1.5)),

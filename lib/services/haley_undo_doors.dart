@@ -316,6 +316,7 @@ abstract final class HaleyCalls {
   static const table = <String, Map<CallKind, String>>{
     'com.local.haley/embedded_chat': {_r: 'warmed beginPlanner endPlanner cancel lastTiming cutOff resident warming busy cancelRephrase rephrase plan chat chatFull'},
     'haley/place_reminders': {_r: 'list', _c: 'arm cancel'},
+    'haley/diagnostics': {_c: 'save'},
     'haley/arrival': {_r: 'mark came callStarted known', _v: 'again'},
     'haley/move': {_r: 'about pick pack unpack progress installed', _c: 'restart discard', _v: 'appPage'},
     'haley/return': {_r: 'site'},
@@ -389,7 +390,7 @@ abstract final class HaleyCalls {
       _c: 'revokeSelectedFolder applyBatchStep renamePath copyPath movePath deletePath createFolder createFile',
     },
     'haley/headless_inbox': {_r: 'recentMessages recent unlocked'},
-    'haley/voice_apps': {_r: 'apps maker', _v: 'open gamePanel'},
+    'haley/voice_apps': {_r: 'apps maker phoneDefault', _v: 'open gamePanel'},
     'haley/hearing': {_r: 'look note'},
     // Conversation retirement only deletes an obsolete derived cache. Undo
     // must not recreate copies that bypass the sealed memory store.

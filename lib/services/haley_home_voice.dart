@@ -15,6 +15,7 @@ import 'haley_intercepts.dart' show HaleyTurnResult;
 import 'smart_home_service.dart';
 import 'haley_internet_offer.dart';
 import 'haley_questions.dart';
+import 'haley_polite.dart';
 
 enum HomeAction { on, off, brightness, scene, climateSet, climateStep, lock, unlock, open, close, stop, fanSpeed, mediaPlay, mediaPause, mediaNext, mediaVolume, query }
 
@@ -57,7 +58,7 @@ class HaleyHomeVoice {
       .replaceAll('’', "'")
       .replaceAll(RegExp(r'[?!.,]+$'), '')
       .replaceFirst(RegExp(r'^(?:hey\s+)?(?:haley|jarvis)[\s,]+'), '')
-      .replaceFirst(RegExp(r'^(?:please|can you|could you|would you)\s+'), '')
+      .replaceFirst(HaleyPolite.opener, '').replaceFirst(HaleyPolite.closer, '')
       .replaceAll(RegExp(r'\s+(?:please|for me)$'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();

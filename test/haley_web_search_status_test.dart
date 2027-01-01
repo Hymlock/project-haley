@@ -75,6 +75,13 @@ void main() {
     // No page could be read and the model still says the one word: it is never spoken.
     ai.readWebForTest = (q) async => null;
     expect(await ai.answerWithToolResult(userQuestion: 'who won the last race', toolResult: found), isNot(contains('MISSING')));
+    // A sentence and then the word (a small model, Dec 31): still the second round, never spoken.
+    asked.clear(); read.clear();
+    ai.readWebForTest = (q) async { read.add(q); return null; };
+    ai.onlineForTest = (m) async { asked.add('${m.last['content']}'); return 'The provided data does not explain why the sky is blue. MISSING'; };
+    final sky = await ai.answerWithToolResult(userQuestion: 'why is the sky blue', toolResult: found);
+    expect(sky, isNot(contains('MISSING')));
+    expect(read.length, 1);
     // Not a web search (weather, a battery reading): the question is sent nowhere.
     ai.readWebForTest = (q) async => fail('not a web search');
     ai.onlineForTest = (_) async => 'It is mild.';

@@ -21,6 +21,7 @@ import 'haley_experience.dart';
 import 'haley_questions.dart';
 import 'jarvis_service.dart';
 import 'system_control_service.dart';
+import 'haley_polite.dart';
 
 final class ContactInfo {
   const ContactInfo(this.name, {this.phones = const [], this.emails = const [], this.addresses = const []});
@@ -141,12 +142,22 @@ class HaleyCompanionCommands {
     }
   }
 
+  static const _digitWords = {'zero': '0', 'oh': '0', 'o': '0', 'one': '1', 'two': '2', 'three': '3', 'four': '4',
+    'five': '5', 'six': '6', 'seven': '7', 'eight': '8', 'nine': '9'};
+
+  /// "nine one one" as "911"; null unless every word is a digit (three at least) or already digits.
+  static String? spokenDigits(String said) {
+    final words = said.toLowerCase().split(RegExp(r'[\s,-]+')).where((w) => w.isNotEmpty).toList();
+    if (words.length < 3 || words.any((w) => !_digitWords.containsKey(w) && !RegExp(r'^\d+$').hasMatch(w))) return null;
+    return words.map((w) => _digitWords[w] ?? w).join();
+  }
+
   static String _clean(String t) => t
       .toLowerCase()
       .replaceAll('’', "'")
       .replaceAll(RegExp(r'[?!.]+$'), '')
       .replaceFirst(RegExp(r'^(?:hey\s+)?haley[\s,]+'), '')
-      .replaceFirst(RegExp(r'^(?:please|can you|could you)\s+'), '')
+      .replaceFirst(HaleyPolite.opener, '').replaceFirst(HaleyPolite.closer, '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
@@ -288,8 +299,11 @@ class HaleyCompanionCommands {
     final v = _video.firstMatch(_clean(text));
     final m = v == null ? _call.firstMatch(_clean(text)) : null;
     final video = v != null;
-    final who = (v != null ? (v.group(1) ?? v.group(2) ?? v.group(3)) : (m?.group(1) ?? m?.group(2)))?.trim();
-    if (who == null) return null;
+    final named = (v != null ? (v.group(1) ?? v.group(2) ?? v.group(3)) : (m?.group(1) ?? m?.group(2)))?.trim();
+    if (named == null) return null;
+    // A number said digit by digit ("call nine one one") is a number, never a contact's name
+    // (review Dec 30, #20).
+    final who = spokenDigits(named) ?? named;
     if (!active()) return _callEnded;
     final digits = who.replaceAll(RegExp(r'[^\d+]'), '');
     if (digits.length >= 3 && RegExp(r'^[+\d][\d \-()]*$').hasMatch(who)) {

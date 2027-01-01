@@ -15,10 +15,24 @@ public final class HaleyCardCover {
 
     /** {@code shot} gets the step that brings the card back; three seconds later it is back anyway. */
     public static void around(Consumer<Runnable> shot) {
-        new android.os.Handler(android.os.Looper.getMainLooper())
-                .postDelayed(HaleyAssistantSessionService::uncover, 3000);
-        HaleyAssistantSessionService.cover(() -> shot.accept(HaleyAssistantSessionService::uncover));
+        // Only the latest cover brings the card back, once: an earlier one's three seconds running
+        // out, or its picture finishing late, no longer shows the card in the middle of a newer one.
+        final int mine = ++covers;
+        final boolean[] done = {false};
+        final Runnable[] self = new Runnable[1];
+        final Runnable back = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            main.removeCallbacks(self[0]); // only its own way back: a newer cover keeps its own
+            if (mine == covers) HaleyAssistantSessionService.uncover();
+        };
+        self[0] = back;
+        main.postDelayed(back, 3000);
+        HaleyAssistantSessionService.cover(() -> shot.accept(() -> main.post(back)));
     }
+
+    /** Which cover is the latest. Main thread only. */
+    private static int covers;
 
     /** A picture of hers stands over everything: the card is out of sight and takes no touch, and goes on hearing and speaking. */
     static volatile boolean standing;

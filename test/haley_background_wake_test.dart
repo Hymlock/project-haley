@@ -91,6 +91,10 @@ void main() {
   testWidgets(
     'opening settings never starts background recording',
     (tester) async {
+      // A tall screen: the longer settings text (Dec 30) put the button below the first page.
+      tester.view.physicalSize = const Size(1080, 8000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         const MaterialApp(home: HaleyWakeSettingsScreen()),
       );
@@ -107,6 +111,10 @@ void main() {
   testWidgets(
     'explicit Start requests background wake once after permissions',
     (tester) async {
+      // A tall screen: the longer settings text (Dec 30) put the button below the first page.
+      tester.view.physicalSize = const Size(1080, 8000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         const MaterialApp(home: HaleyWakeSettingsScreen()),
       );
@@ -133,6 +141,10 @@ void main() {
     'denied permission never requests background wake',
     (tester) async {
       permissionsGranted = false;
+      // A tall screen: the longer settings text (Dec 30) put the button below the first page.
+      tester.view.physicalSize = const Size(1080, 8000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         const MaterialApp(home: HaleyWakeSettingsScreen()),
       );
@@ -152,6 +164,10 @@ void main() {
     'active background wake disables phrase trial and explicit Stop turns it off',
     (tester) async {
       running = true;
+      // A tall screen: the longer settings text (Dec 30) put the button below the first page.
+      tester.view.physicalSize = const Size(1080, 8000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         const MaterialApp(home: HaleyWakeSettingsScreen()),
       );

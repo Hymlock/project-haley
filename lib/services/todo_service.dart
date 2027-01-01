@@ -102,6 +102,24 @@ class TodoService extends ChangeNotifier {
     return init();
   }
 
+  /// Every change starts from what is stored now and is made one at a time: the screen and the
+  /// wake card each keep a copy, and a change made from a copy loaded earlier wrote over what the
+  /// other had added (review Dec 30, #1: milk added by wake word was gone after a tick on the screen).
+  Future<void> _changing = Future.value();
+  Future<T> _change<T>(Future<T> Function() body) {
+    final run = _changing.then((_) async {
+      try {
+        await (await SharedPreferences.getInstance()).reload();
+      } on Object {
+        // storage not reachable here (a host test): the copy in memory stands
+      }
+      await refresh();
+      return body();
+    });
+    _changing = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
   Future<bool> _persist({bool publish = true}) async {
     final prefs = await SharedPreferences.getInstance();
     final saved = await HaleySealedPrefs.write(
@@ -129,8 +147,7 @@ class TodoService extends ChangeNotifier {
     DateTime? dueDate,
     String? list,
     bool requireVerified = false,
-  }) async {
-    await init();
+  }) => _change(() async {
     // Two added in one moment are still two.
     var id = DateTime.now().millisecondsSinceEpoch;
     while (_items.any((i) => i.id == '$id')) {
@@ -159,7 +176,7 @@ class TodoService extends ChangeNotifier {
     }
     notifyListeners();
     return item;
-  }
+  });
 
   Future<bool> verifyTask(TodoItem item) async {
     try {
@@ -174,7 +191,8 @@ class TodoService extends ChangeNotifier {
   }
 
   /// Complete the unique exact title, without accidentally reopening a finished task.
-  Future<String> completeNamed(String name) async {
+  Future<String> completeNamed(String name) => _change(() => _completeNamed(name));
+  Future<String> _completeNamed(String name) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
@@ -198,7 +216,8 @@ class TodoService extends ChangeNotifier {
   }
 
   /// Takes the one task called this off the list; its exact title first, then the only one with those words.
-  Future<String> removeNamed(String name) async {
+  Future<String> removeNamed(String name) => _change(() => _removeNamed(name));
+  Future<String> _removeNamed(String name) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
@@ -226,7 +245,8 @@ class TodoService extends ChangeNotifier {
   }
 
   /// "Clear my shopping list": what is open on that one list goes, and it is named. Undo brings it back.
-  Future<String> clearList(String? list, String name) async {
+  Future<String> clearList(String? list, String name) => _change(() => _clearList(list, name));
+  Future<String> _clearList(String? list, String name) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
@@ -246,28 +266,25 @@ class TodoService extends ChangeNotifier {
   }
 
   /// Toggles task completion state.
-  Future<void> toggleDone(String id) async {
-    await init();
+  Future<void> toggleDone(String id) => _change(() async {
     final index = _items.indexWhere((i) => i.id == id);
     if (index >= 0) {
       _items[index].isDone = !_items[index].isDone;
       await _persist();
     }
-  }
+  });
 
   /// Deletes a task.
-  Future<void> deleteTask(String id) async {
-    await init();
+  Future<void> deleteTask(String id) => _change(() async {
     _items.removeWhere((i) => i.id == id);
     await _persist();
-  }
+  });
 
   /// Clears completed tasks.
-  Future<void> clearCompleted() async {
-    await init();
+  Future<void> clearCompleted() => _change(() async {
     _items.removeWhere((i) => i.isDone);
     await _persist();
-  }
+  });
 
   /// Formats pending tasks for articulate voice synthesis.
   String getPendingTasksSpoken() {

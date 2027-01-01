@@ -115,6 +115,9 @@ public final class HaleyAssistantService extends VoiceInteractionService {
     private final android.content.BroadcastReceiver unlocked = new android.content.BroadcastReceiver() {
         @Override public void onReceive(Context c, android.content.Intent i) {
             HaleyBackgroundWakeService.startFromAssistant(c, "unlock");
+            HaleySentry.comeBack(c);
+            HaleyAdbShell.comeBack(c);
+            HaleyScreenRepair.check(c);
         }
     };
     private boolean watching;
@@ -137,6 +140,8 @@ public final class HaleyAssistantService extends VoiceInteractionService {
         // Android has just started the assistant (boot, or the app was closed and came back):
         // the wake phrase comes back with it instead of waiting for Haley to be opened.
         HaleyBackgroundWakeService.startFromAssistant(this, "assistant ready");
+        HaleySentry.comeBack(this);
+        HaleyAdbShell.comeBack(this);
     }
     @Override public void onShutdown() {
         watch(false);

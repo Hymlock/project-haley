@@ -448,17 +448,20 @@ class _HaleyWakeSettingsScreenState extends State<HaleyWakeSettingsScreen>
             'With the microphone allowed and Haley as your default assistant, background wake is on '
             'unless you turn it off, even after you close Haley: say your phrase from Home or '
             'another app and a small Haley panel answers over it. A notification '
-            'shows while it is on and has a Stop button. Audio stays on this phone. What she '
+            'shows while it is on, with Pause and Turn off buttons. Audio stays on this phone. What she '
             'hears is not saved, except a short recording of each wake while "Learn my wake '
             'word from use" is on (see Training below). It pauses while another app uses the microphone, then resumes by itself. '
-            'It never starts on boot; opening Haley brings it back if you left it on.',
+            'If Android closes Haley, it comes back by itself within seconds, also while the phone is locked; after a phone restart, once it is unlocked. '
+            'On ZTE, Nubia and RedMagic phones this needs Auto-start set to Allowed (Permissions, "Start again by herself"). '
+            'Turn off in the notification keeps it off until you open Haley again.',
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Listen while locked'),
             subtitle: const Text(
-              'Hear your phrase with the screen off or the phone locked. Haley answers on the '
-              'lock screen; files, pictures, apps and her memory still need you to unlock. Uses more battery.',
+              // What really runs locked (review Dec 30, #36; the limit is the owner's of Dec 13).
+              'Hear your phrase with the screen off or the phone locked. Locked, she steers sound, '
+              'music, Wi-Fi and Bluetooth; the rest waits for an unlock. Uses more battery.',
             ),
             value: _whileLocked,
             onChanged: (on) async {

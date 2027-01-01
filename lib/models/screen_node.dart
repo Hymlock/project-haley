@@ -15,6 +15,9 @@ class ScreenNode {
   final bool? isChecked;
   final bool isEnabled;
 
+  /// The tab or item shown as the current one (a tab bar's "Timer" when its page is open).
+  final bool isSelected;
+
   /// The grey words of an empty box, and whether it hides what is typed.
   final String hint;
   final bool isPassword;
@@ -37,6 +40,7 @@ class ScreenNode {
     required this.isCheckable,
     this.isChecked,
     required this.isEnabled,
+    this.isSelected = false,
     this.hint = '',
     this.isPassword = false,
     required this.left,
@@ -63,6 +67,7 @@ class ScreenNode {
       isCheckable: asBool(map['isCheckable']),
       isChecked: map['isChecked'] == null ? null : asBool(map['isChecked']),
       isEnabled: asBool(map['isEnabled']),
+      isSelected: asBool(map['isSelected']),
       hint: asStr(map['hint']),
       isPassword: asBool(map['isPassword']),
       left: asInt(map['left']),

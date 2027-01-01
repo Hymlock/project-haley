@@ -22,6 +22,7 @@ void main() {
     'haley/card_focus': 'the order of the card\'s own windows, registered by the card surface',
     'haley/code_scratchpad': 'the Code page',
     'haley/erase': 'ERASE is typed on her page',
+    'haley/diagnostics': 'Save diagnostics is a button on her settings page; the owner picks where the file goes',
     'haley/interpreter': 'the interpreter is a page for two people to look at; the card opens it',
     'haley/move': 'the page that brings the old Haley over',
     'haley/office': 'the document editor\'s window',

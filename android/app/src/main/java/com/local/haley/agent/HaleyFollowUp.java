@@ -64,7 +64,7 @@ final class HaleyFollowUp {
 
     /** The owner's conditions. Quiet and working are on until switched off; "only while unlocked" is off
      *  until switched on: the lock screen listens the same way (owner, Dec 12). */
-    boolean when(String condition) { return store.get("follow_when_" + condition, condition.equals("unlocked") ? 0 : 1) > 0; }
+    boolean when(String condition) { return store.get("follow_when_" + condition, condition.equals("unlocked") || condition.equals("askFirst") ? 0 : 1) > 0; }
 
     void when(String condition, boolean on) { store.put("follow_when_" + condition, on ? 1 : 0); }
 
@@ -114,7 +114,7 @@ final class HaleyFollowUp {
     /** For the settings screen. */
     Map<String, Object> state() {
         return Map.of("mode", mode().name(), "seconds", seconds(),
-                "unlocked", when("unlocked"), "quiet", when("quiet"), "working", when("working"),
+                "unlocked", when("unlocked"), "quiet", when("quiet"), "working", when("working"), "askFirst", when("askFirst"),
                 "plainLearned", (double) learned(Where.PLAIN), "workingLearned", (double) learned(Where.WORKING));
     }
 }

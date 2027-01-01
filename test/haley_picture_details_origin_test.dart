@@ -20,7 +20,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Picture details'), findsOneWidget);
       expect(find.textContaining('1 × 1 pixels'), findsOneWidget);
-      expect(find.textContaining('Made on this phone by Haley'), made ? findsOneWidget : findsNothing);
+      expect(find.textContaining('Made by Haley'), made ? findsOneWidget : findsNothing);
     });
   }
 

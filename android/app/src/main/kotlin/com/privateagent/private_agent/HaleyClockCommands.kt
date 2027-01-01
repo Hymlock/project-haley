@@ -247,6 +247,9 @@ internal object HaleyClockCommands {
         // Android's own default: the owner chose "Always".
         context.packageManager.resolveActivity(Intent(AlarmClock.ACTION_SET_ALARM), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName?.takeIf { it in all }?.let { return it to true }
+        // No default: the one the phone's maker put on it (owner, Dec 30), the same one "open clock" opens.
+        com.local.haley.agent.HaleyVoiceApps.phonesOwn(context, Intent(AlarmClock.ACTION_SET_ALARM), true)
+            ?.takeIf { it in all }?.let { return it to true }
         // The one whose alarm rings next holds their alarms; kept for when none is set.
         val holder = runCatching { (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
             .nextAlarmClock?.showIntent?.creatorPackage }.getOrNull()

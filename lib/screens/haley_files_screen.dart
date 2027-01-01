@@ -558,7 +558,8 @@ class _FilesState extends State<HaleyFilesScreen> with WidgetsBindingObserver {
                 op == 'properties' ? 'stat' : 'archive',
                 target,
               );
-        await _info(target, data is List ? data.join('\n') : data.toString());
+        await _info(target, data is List ? data.join('\n')
+            : op == 'properties' && data is Map ? HaleyFileActions.properties(data, target) : data.toString());
         return;
       }
       String? dest;

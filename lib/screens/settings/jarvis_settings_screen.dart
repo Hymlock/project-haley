@@ -798,6 +798,39 @@ class _JarvisSettingsScreenState extends State<JarvisSettingsScreen> {
                   },
                 ),
                 OutlinedButton.icon(
+                  icon: const Icon(Icons.save_alt, size: 14),
+                  label: const Text('Save diagnostics', style: TextStyle(fontSize: HaleyDesign.small)),
+                  onPressed: () async {
+                    final go = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('Save diagnostics?'),
+                        content: const Text(
+                            'Haley saves her diagnostics log as a text file in Downloads, for you to look at or share. '
+                            'It can name apps, routes and times from your recent requests, so read it before you share it. '
+                            'Nothing is sent anywhere.'),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+                        ],
+                      ),
+                    );
+                    if (go != true) return;
+                    String said;
+                    try {
+                      final name = await const MethodChannel('haley/diagnostics').invokeMethod<String>('save');
+                      said = name == null ? 'There is no diagnostics log yet.' : 'Saved $name in Downloads.';
+                    } on PlatformException catch (e) {
+                      said = e.message ?? 'The diagnostics file could not be saved.';
+                    } on MissingPluginException {
+                      said = 'Diagnostics can be saved only on the phone.';
+                    }
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(said), duration: const Duration(seconds: 4)));
+                    }
+                  },
+                ),
+                OutlinedButton.icon(
                   icon: const Icon(Icons.apps, size: 14),
                   label: const Text('Top Apps', style: TextStyle(fontSize: HaleyDesign.small)),
                   onPressed: () async {
@@ -858,7 +891,7 @@ class _JarvisSettingsScreenState extends State<JarvisSettingsScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Writing tools, a live interpreter and a fake crash lock.',
+              'Writing tools, a live interpreter and a lockdown screen.',
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const Divider(height: 24),
@@ -894,8 +927,9 @@ class _JarvisSettingsScreenState extends State<JarvisSettingsScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.lock_person_outlined, color: Colors.redAccent.ink(context)),
-              title: const Text('Code Black: fake crash lock'),
-              subtitle: const Text('Shows a fake crash to anyone holding the phone. Unlock: tap the top-right corner 4 times, or say "cancel lockdown".'),
+              // What it shows, not a disguise it does not have (review Dec 30, #40).
+              title: const Text('Code Black: lockdown screen'),
+              subtitle: const Text('Covers the phone with Haley\'s CODE BLACK lockdown screen. Unlock: tap the top-right corner 4 times, or say "cancel lockdown".'),
               trailing: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red.withValues(alpha: 0.18),
@@ -1520,7 +1554,8 @@ class _JarvisSettingsScreenState extends State<JarvisSettingsScreen> {
                 style: TextStyle(fontSize: HaleyDesign.label, fontWeight: FontWeight.w600),
               ),
               subtitle: const Text(
-                'She asks before sending messages, making calls or changing something important',
+                // Says what the switch does (review Dec 30, #24): it is read by tasks in other apps only.
+                'She asks before a task in another app that could matter, like buying something or changing an account. Messages always ask before sending; calls follow "Place calls directly".',
                 style: TextStyle(fontSize: HaleyDesign.small),
               ),
               value: _settings.confirmRiskyActions,

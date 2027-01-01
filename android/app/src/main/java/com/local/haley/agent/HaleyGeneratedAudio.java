@@ -364,7 +364,7 @@ public final class HaleyGeneratedAudio implements AutoCloseable {
                     String label = call.argument("name");
                     if (!accessible() || !focused() || src == null
                             || hash == null || !hash.matches("^[0-9a-f]{64}$")
-                            || label == null || label.length() > 120) {
+                            || label == null || label.length() > 240) { // library names, whole (cleanLabel)
                         result.success(Map.of("status", "UNAVAILABLE"));
                         return;
                     }
@@ -386,7 +386,7 @@ public final class HaleyGeneratedAudio implements AutoCloseable {
                     String label = call.argument("name");
                     if (!soundReviewAllowed() || id == null || version == null
                             || !version.matches("^[0-9a-f]{64}$") || !HaleyPhoneSound.validType(type)
-                            || label == null || label.length() > 120) {
+                            || label == null || label.length() > 240) { // library names, whole (cleanLabel)
                         result.success(Map.of("status", "UNAVAILABLE"));
                         return;
                     }

@@ -99,6 +99,11 @@ public final class HaleyArrival {
 
     /** An app was asked for by name, so a look that names no app means this one. */
     static void asked(String pkg) { lastAsked = pkg; lastAskedAt = android.os.SystemClock.elapsedRealtime(); }
+    private static volatile long lastCameAt;
+
+    /** When an app was last asked for by name, or something her tools opened was seen come up (elapsed realtime), or 0. */
+    static long askedAt() { return Math.max(lastAskedAt, lastCameAt); }
+
 
     private static android.content.SharedPreferences doors(Context c) { return c.getSharedPreferences("haley_doors", Context.MODE_PRIVATE); }
     /** The door that opened this app before, or 0 for the ordinary start. */
@@ -164,7 +169,10 @@ public final class HaleyArrival {
                         result.success(null);
                         return;
                     }
-                    watch(new HaleyLaunch.Mark(haley, leaves.intValue(), (String) m.get(2)), call.argument("package"), result::success);
+                    watch(new HaleyLaunch.Mark(haley, leaves.intValue(), (String) m.get(2)), call.argument("package"), came -> {
+                        if (Boolean.TRUE.equals(came)) lastCameAt = android.os.SystemClock.elapsedRealtime();
+                        result.success(came);
+                    });
                 }
                 // The app did not come up the ordinary way, or is known to need another one.
                 case "known" -> result.success(known(context, call.argument("package")));
@@ -172,7 +180,10 @@ public final class HaleyArrival {
                     String pkg = call.argument("package");
                     if (pkg == null && android.os.SystemClock.elapsedRealtime() - lastAskedAt < 15_000) pkg = lastAsked;
                     Integer door = call.argument("door");
-                    byAnotherDoor(context, pkg, door == null ? 1 : Math.max(1, door), result::success);
+                    byAnotherDoor(context, pkg, door == null ? 1 : Math.max(1, door), came -> {
+                        if (Boolean.TRUE.equals(came)) lastCameAt = android.os.SystemClock.elapsedRealtime();
+                        result.success(came);
+                    });
                 }
                 // The dialer is open with a number: did the owner press call in the next two minutes?
                 case "callStarted" -> callStarted(context, 120_000, false, result::success);

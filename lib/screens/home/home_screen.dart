@@ -57,6 +57,7 @@ import '../haley_app_pages.dart';
 import '../history/task_history_screen.dart';
 import '../sessions/session_detail_screen.dart';
 import '../../services/haley_run.dart';
+import '../../services/haley_router.dart';
 import '../../widgets/haley_run_card.dart';
 import '../settings/haley_move_screen.dart';
 import '../../pipeline_studio/studio_triggers.dart';
@@ -290,6 +291,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver imp
     if (state == AppLifecycleState.resumed) {
       // A demonstration started by voice from the wake panel shows its Save chip here too.
       MacroRecorderService.instance.recordingNow();
+      // Lists and notes changed by wake word while her screen was away show now (review Dec 30, #1).
+      unawaited(HaleyRouter.refreshStores());
       _serviceRechecks = 0;
       _refreshStates();
       _countSharedFiles();

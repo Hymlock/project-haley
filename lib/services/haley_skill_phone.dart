@@ -517,7 +517,14 @@ class HaleySkillPhone {
         : exact;
     fits.sort((a, b) => a.package.compareTo(b.package)); // always numbered the same
     if (fits.length > 1) {
-      final labels = HaleyNameMatch.unique([for (final a in fits) a.label]);
+      final labels = AppLauncherService.labelsOf([for (final a in fits) (label: a.label, package: a.package)]);
+      // The phone's own app for that job ("clock", "camera") is used without a question, unless the
+      // owner picked another for these words; "no, I meant the other one" still puts it right.
+      final own = await AppLauncherService.phoneDefault(name);
+      final mine = [for (var i = 0; i < fits.length; i++) if (fits[i].package == own) labels[i]];
+      if (mine.length == 1) {
+        return HaleyNameMatch.instance.choose('app', heard, labels, (pick) => _openApp(fits[labels.indexOf(pick)]), sure: mine.single);
+      }
       return HaleyNameMatch.instance.choose('app', heard, labels, (pick) => _openApp(fits[labels.indexOf(pick)]));
     }
     if (all.isEmpty) return null;
@@ -828,8 +835,9 @@ class HaleySkillPhone {
     if (HaleyNameMatch.instance.waitingKind == 'app') {
       final opened = await bareApp(said);
       if (opened != null) {
+        final all = await HaleyNameMatch.instance.carryOnWith(opened);
         HaleyNameMatch.instance.clear();
-        return opened;
+        return all;
       }
     }
     final picked = await HaleyNameMatch.instance.reply(said);

@@ -137,7 +137,12 @@ final class HaleyModelPickVoice {
 
   /// The reply, or null when the sentence is not about Haley's models.
   /// Locked, she says what a job uses but changes nothing.
+  /// The last [answer] needed what only Haley's screen serves: it is not to be said, and the
+  /// request goes to her screen instead.
+  bool get neededScreen => _vault.missedHere;
+
   Future<String?> answer(String text, {bool unlocked = true}) async {
+    _vault.missedHere = false;
     final t = _plain(text)
         .replaceFirst(RegExp(r'^(?:(?:hey )?haley |please |(?:can|could|will|would) you |i (?:want|would like|d like) (?:you )?to )+'), '')
         .replaceFirst(RegExp(r'(?: please| now| instead)+$'), '');

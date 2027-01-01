@@ -3,12 +3,15 @@
 #include <string>
 
 namespace haley {
-constexpr size_t vision_bytes = 4096;
+// A whole spoken description by default (owner: full answers): 256 tokens cut
+// "what do you see" off mid-sentence. The context and the job's deadline still
+// bound it; what was written by the deadline is kept and said to be cut short.
+constexpr size_t vision_bytes = 16384;
 
-// Keep the existing context and cancellation deadline. Sample one extra
-// token only to distinguish an exact-fit end marker from a clipped reply.
+// Sample one extra token only to distinguish an exact-fit end marker from a
+// clipped reply.
 inline int vision_budget(int context, int past) {
-    return std::clamp(context - past, 0, 256);
+    return std::clamp(context - past, 0, 1024);
 }
 
 inline std::string partial_vision(std::string text) {

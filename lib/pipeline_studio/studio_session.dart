@@ -388,6 +388,8 @@ final class StudioSession extends ChangeNotifier implements StudioRuntime {
   Future<String> save([String? asName]) async {
     final n = (asName ?? name).trim();
     if (n.isEmpty || n.length > 60) return 'Give the workflow a name of up to 60 letters.';
+    // From what is stored now: one saved from the wake card meanwhile is kept (review Dec 30, #1).
+    await refreshShelf();
     if (!_saved.containsKey(n) && _saved.length >= maxSaved) return 'You already have $maxSaved saved workflows.';
     name = n;
     _saved[n] = encode();
@@ -398,6 +400,7 @@ final class StudioSession extends ChangeNotifier implements StudioRuntime {
   }
 
   Future<String> deleteSaved(String n) async {
+    await refreshShelf();
     final key = findSaved(n);
     if (key == null) return 'I have no workflow called $n.';
     await StudioDeviceSettings.revoke(await _prefs(), key);

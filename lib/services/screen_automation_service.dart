@@ -91,8 +91,14 @@ class ScreenAutomationService {
   // ------------------------------------------------------------------
 
   /// The one way anything in Haley taps the screen: [HaleySwitchWatch] learns from it.
-  Future<bool> clickAt(int x, int y) async => await _mine(_labelAt(x, y)) && await HaleySwitchWatch.instance.tap(
-      x, y, () async => await _channel.invokeMethod<bool>('clickAt', {'x': x, 'y': y}) ?? false);
+  /// [only]: the tap is left unless that app is the one in front when it would land; [within]:
+  /// unless it lands that soon (checked on the phone, just before the tap).
+  Future<bool> clickAt(int x, int y, {String? only, Duration? within}) async => await _mine(_labelAt(x, y)) && await HaleySwitchWatch.instance.tap(
+      x, y, () async => await _channel.invokeMethod<bool>('clickAt', {
+            'x': x, 'y': y,
+            if (only != null) 'package': only,
+            if (within != null) 'withinMs': within.inMilliseconds,
+          }) ?? false);
 
   /// Why the last press was left: the owner's lock was asked for, and it was not them.
   String? _left;

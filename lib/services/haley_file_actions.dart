@@ -588,6 +588,17 @@ class HaleyFileActions {
     return FileRequest(r.op, path, to: to, query: r.query, extension: r.extension, contents: r.contents);
   }
   /// "taxes.pdf in Documents": a file said without its path.
+  /// A file's or folder's properties in words, the same on her screen and in her voice (review
+  /// Dec 30, #33: the Files screen showed the raw reading).
+  static String properties(Map<Object?, Object?> result, String path) {
+    final kind = result['directory'] == true ? 'Folder' : 'File';
+    final size = result['size'] is int && (result['size'] as int) >= 0 ? ', ${HaleyLibrary.size(result['size'] as int)}' : '';
+    final when = result['modified'] is int
+        ? ', changed ${_when(DateTime.fromMillisecondsSinceEpoch(result['modified'] as int).toLocal())}'
+        : '';
+    return '$kind ${_where('${result['path'] ?? path}')}$size$when.';
+  }
+
   static String _when(DateTime t) {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
@@ -716,14 +727,7 @@ class HaleyFileActions {
       final partial = m.partial ? ' at least; some files could not be counted' : '';
       return '${r.path} uses ${HaleyLibrary.size(m.bytes)}$partial.';
     }
-    if (r.op == 'stat' && result is Map) {
-      final kind = result['directory'] == true ? 'Folder' : 'File';
-      final size = result['size'] is int && (result['size'] as int) >= 0 ? ', ${HaleyLibrary.size(result['size'] as int)}' : '';
-      final when = result['modified'] is int
-          ? ', changed ${_when(DateTime.fromMillisecondsSinceEpoch(result['modified'] as int).toLocal())}'
-          : '';
-      return '$kind ${_where('${result['path'] ?? r.path}')}$size$when.';
-    }
+    if (r.op == 'stat' && result is Map) return properties(result, r.path);
     final contentResult = r.op == 'search' && r.contents && result is Map ? result : null;
     final searchIncomplete = contentResult?['incomplete'] == true;
     if (r.op == 'search') searched?.call(!searchIncomplete);

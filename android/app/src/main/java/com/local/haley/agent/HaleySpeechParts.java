@@ -13,6 +13,8 @@ final class HaleySpeechParts {
 
     /** Shorter than this a part sounds clipped, so it is said together with the next. */
     private static final int FIRST = 24, NEXT = 60, LONG = 160;
+    /** A first sentence longer than this is said from a comma at least this far in. */
+    private static final int FIRST_LONG = 90, FIRST_PAUSE = 30;
 
     static List<String> split(String text) {
         List<String> out = new ArrayList<>();
@@ -25,6 +27,11 @@ final class HaleySpeechParts {
             boolean ends = c == '!' || c == '?' || c == '…' || c == '.' && !shortened(t, i);
             // A very long sentence may also pause at a comma or semicolon.
             boolean pause = (c == ',' || c == ';' || c == ':') && i - from > LONG / 2 && sentenceEnd(t, i) - from > LONG;
+            // The first part is what she waits for before saying anything: a long first sentence
+            // is said from its first comma, so her voice starts sooner (RedMagic, Dec 30: a 160
+            // character first sentence took 5 s to be ready).
+            if (out.isEmpty() && (c == ',' || c == ';' || c == ':') && i - from >= FIRST_PAUSE
+                    && sentenceEnd(t, i) - from > FIRST_LONG) pause = true;
             if (!ends && !pause) continue;
             out.add(t.substring(from, i + 1));
             from = i + 2;

@@ -196,7 +196,7 @@ class _TaskHistoryScreenState extends State<TaskHistoryScreen> {
                   ShareParams(
                     text:
                         'Task: ${entry.goal}\n'
-                        'Status: ${entry.status.name} • ${entry.steps} steps\n\n'
+                        'Status: ${entry.status.label} • ${entry.steps} steps\n\n'
                         '${entry.logs.join('\n')}',
                     subject: 'Haley task log',
                   ),

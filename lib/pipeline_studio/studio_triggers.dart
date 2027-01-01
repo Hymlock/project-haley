@@ -494,6 +494,11 @@ final class StudioTriggers extends ChangeNotifier {
     if (!again && !await session.addStepToSaved(key, step.kind.nodeType, fields)) {
       return 'The workflow $key is full, so I could not add an automatic start.';
     }
+    // Set from the wake card, nothing here watches for it: the phone side of automatic starts is
+    // her screen's. She says so instead of promising a start (review Dec 30, #14).
+    if (!connected) {
+      return 'I saved that: $key runs ${describe(step.kind, fields)}. Automatic starts are watched by Haley\'s screen, so it begins once Haley is open. Say "stop running $key automatically" to end it.';
+    }
     return '$key will now run ${describe(step.kind, fields)} while Haley is running. Say "stop running $key automatically" to end it.';
   }
 

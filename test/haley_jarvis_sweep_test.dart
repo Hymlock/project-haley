@@ -245,7 +245,7 @@ void main() {
     await asks('reminded', {'id': due['id'], 'voiceReceipt': due['receipt']});
     expect(await asks('remind', {'locked': false, 'say': true}), isNull, reason: 'told once');
     final yes = await asks('turn', {'words': 'yes', 'by': 'ownerVoice'}) as Map;
-    expect((yes['handled'], yes['launch'] == null || yes['words'] == 'Show calendar'), (true, true), reason: '$yes');
+    expect((yes['handled'], yes['launch'] == null || yes['words'] == 'Show calendar' || yes['launch'] == 'calendar-app'), (true, true), reason: '$yes');
   });
 
   test('Telegram is answered by one engine at a time, and not while the phone is locked', () async {

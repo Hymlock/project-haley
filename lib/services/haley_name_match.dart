@@ -414,6 +414,24 @@ class HaleyNameMatch {
     return r;
   }
 
+  /// What carries on once the question now waiting is answered and its pick done: the rest of a
+  /// plan that stopped to ask. Only for that one question; a newer question or a no drops it.
+  ({int question, Future<String?> Function(String picked) go})? _carry;
+  void carryOn(Future<String?> Function(String picked) go) {
+    final id = questionId;
+    if (id != null) _carry = (question: id, go: go);
+  }
+
+  /// The waiting question was answered another way (an app named that she did not offer, opened
+  /// as [done]): the rest of the request still carries on.
+  Future<String> carryOnWith(String done) async {
+    final carry = _carry?.question == questionId ? _carry : null;
+    _carry = null;
+    if (carry == null || _notDone.hasMatch(done)) return done;
+    final more = await carry.go(done);
+    return more == null || more.trim().isEmpty ? done : '$done $more';
+  }
+
   /// The owner's answer to a waiting "Did you mean …?". Null when nothing waits or the words
   /// are a new request (the question is then dropped and the request goes on as usual).
   Future<String?> reply(String said) async {
@@ -433,6 +451,7 @@ class HaleyNameMatch {
     String? chosen = p.options.where((o) => plain(o) == plain(said)).firstOrNull ?? p.options.where((o) => plain(o) == t).firstOrNull;
     if (chosen == null && RegExp(r'^(?:no|nope|neither|none|none of them|neither of them|cancel|never ?mind|forget it|no thanks)$').hasMatch(t)) {
       _pending = null;
+      _carry = null;
       p.cancelled?.call();
       return 'Okay, I left it.';
     }
@@ -457,6 +476,8 @@ class HaleyNameMatch {
       final r = rank(said2, p.options);
       if (r.isNotEmpty && (r.length == 1 || r.first.$2 - r[1].$2 >= 0.06)) chosen = r.first.$1;
     }
+    final carry = _carry?.question == _question ? _carry : null;
+    _carry = null;
     _pending = null;
     if (chosen == null) return null;
     if (p.keep) {
@@ -466,8 +487,15 @@ class HaleyNameMatch {
       _last = null;
     }
     final pick = chosen;
-    final result = await _doing(() => p.run(pick));
-    if (!p.keep || _notDone.hasMatch(result)) return result;
+    late final String done;
+    String? more;
+    // The pick and the rest of the request that stopped for it are one thing to undo.
+    await HaleyUndo.asOne(() async {
+      done = await _doing(() => p.run(pick));
+      more = carry == null || _notDone.hasMatch(done) ? null : await carry.go('$pick. $done');
+    });
+    final result = more == null || more!.trim().isEmpty ? done : '$done $more';
+    if (!p.keep || _notDone.hasMatch(done)) return result;
     await remember(p.kind, p.heard, pick);
     if (p.announce && !waiting && await taught(p.kind, p.heard) == pick) {
       return '$result Next time I will use that for "${p.heard}".';

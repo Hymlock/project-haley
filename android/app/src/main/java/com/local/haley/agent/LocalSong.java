@@ -176,7 +176,7 @@ final class LocalSong {
         HaleyFit.require(c, HaleyModelCatalog.SONG, songModel);
         if (!modelsPresent(c)) throw new IOException(HaleyModelNeed.words(c, HaleyModelCatalog.SONG, songModel,
             HaleyModelOffer.Kind.MISSING, "") + " Missing: " + missing(c));
-        if (!LocalChat.claim("song")) throw new IOException(HaleyModelNeed.words(c, HaleyModelCatalog.SONG, songModel, HaleyModelOffer.Kind.BUSY, ""));
+        if (!LocalChat.claim(c, "song")) throw new IOException(HaleyModelNeed.words(c, HaleyModelCatalog.SONG, songModel, HaleyModelOffer.Kind.BUSY, ""));
         File job = new File(c.getNoBackupFilesDir(), "haley/song-jobs/" + id);
         try {
             verify(c, stage);

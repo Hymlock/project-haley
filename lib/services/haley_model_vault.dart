@@ -216,10 +216,16 @@ final class ModelVaultService {
   final MethodChannel _channel;
   final bool Function() _online;
 
+  /// Set when a call was not served by this engine (the wake card serves only "inventory"). An
+  /// answer built on such a call is not about the phone, and is never said as if it were (review
+  /// Dec 30, #17: "Online features are off", "no broken model downloads" with nothing checked).
+  bool missedHere = false;
+
   Future<T?> _call<T>(String method, [Object? args]) async {
     try {
       return await _channel.invokeMethod<T>(method, args);
     } on MissingPluginException {
+      missedHere = true;
       return null;
     }
   }

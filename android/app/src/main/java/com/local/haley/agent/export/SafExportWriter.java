@@ -281,7 +281,27 @@ public final class SafExportWriter {
         .replaceAll("\\s+", " ").trim();
     if (s.toLowerCase().endsWith(".png")) s = s.substring(0, s.length() - 4).trim();
     if (s.isEmpty() || s.startsWith(".")) s = "haley-image";
-    return s.length() > 80 ? s.substring(0, 80).trim() : s;
+    return cut(s, 80);
+  }
+
+  /**
+   * A picture's or sound's name in her library: cleaned like a file name, but whole (her request,
+   * which can be long); only past 240 letters cut, and then at a word. At 80 it lost the end of
+   * requests mid-word ("with mountain", RedMagic, Dec 31).
+   */
+  public static String cleanLabel(String in) {
+    String s = in == null ? "" : in.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}\\u202A-\\u202E\\u2066-\\u2069]", " ")
+        .replaceAll("\\s+", " ").trim();
+    if (s.toLowerCase().endsWith(".png")) s = s.substring(0, s.length() - 4).trim();
+    if (s.isEmpty() || s.startsWith(".")) s = "haley-image";
+    return cut(s, 240);
+  }
+
+  /** At most [max] letters, cut at the last word that fits when there is one. */
+  static String cut(String s, int max) {
+    if (s.length() <= max) return s;
+    int space = s.lastIndexOf(' ', max);
+    return (space > max / 2 ? s.substring(0, space) : s.substring(0, max)).trim();
   }
 
   private static byte[] readBounded(InputStream in) throws IOException {

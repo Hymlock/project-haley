@@ -194,6 +194,9 @@
   <service android:name="com.local.haley.agent.HaleyAssistantService" android:label="@string/haley_assistant_service_name" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION" xmlns:android="http://schemas.android.com/apk/res/android"><intent-filter><action android:name="android.service.voice.VoiceInteractionService" /></intent-filter><meta-data android:name="android.voice_interaction" android:resource="@xml/haley_voice_interaction" /></service>
 <service android:name="com.local.haley.agent.HaleyAssistantSessionService" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION" xmlns:android="http://schemas.android.com/apk/res/android" />
 <service android:name="com.local.haley.agent.HaleyAssistantRecognitionService" android:exported="true" android:permission="android.permission.BIND_SPEECH_RECOGNITION_SERVICE" xmlns:android="http://schemas.android.com/apk/res/android"><intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter></service>
+    <!-- The chat model in its own process (Dec 30): when the phone needs the memory, only it goes. -->
+    <service android:name="com.local.haley.agent.HaleyModelHost" android:exported="false" android:process=":model" />
+    <receiver android:name="com.local.haley.agent.HaleyScreenRepair$Test" android:exported="true" android:permission="android.permission.DUMP" />
     <!-- ACE-Step songs run in their own process: an engine failure or a stop ends only that process. -->
     <service android:name="com.local.haley.agent.HaleySongService" android:exported="false" android:process=":song" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Runs one offline song the owner asked Haley to make; ends when the song is done." />

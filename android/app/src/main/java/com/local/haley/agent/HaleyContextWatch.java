@@ -781,6 +781,9 @@ public final class HaleyContextWatch {
         return null;
     }
 
+    /** A fall check is asking or counting down to its text. */
+    static synchronized boolean fallPending() { return check.pending(); }
+
     static synchronized boolean fallOk(String token) {
         if (!check.cancel(token)) return false;
         if (fallSend != null && work != null) work.removeCallbacks(fallSend);

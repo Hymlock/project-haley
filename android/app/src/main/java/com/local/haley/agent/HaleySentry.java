@@ -88,6 +88,47 @@ public final class HaleySentry extends Service {
     }
 
     public static boolean armed() { return current != null; }
+
+    private static volatile Context known;
+    /** Armed by the owner and not disarmed by them: kept on disk, so a kill of Haley does not end it. */
+    private static void wanted(Context c, boolean on) {
+        if (c != null) known = c.getApplicationContext();
+        Context app = known;
+        if (app == null) return;
+        try { app.getSharedPreferences("haley_sentry", Context.MODE_PRIVATE).edit().putBoolean("wanted", on).commit(); }
+        catch (RuntimeException ignored) { }
+    }
+
+    /**
+     * Haley came back after Android closed her (review of 0.1.1-dev, finding 11: Sentry lived only in
+     * memory and stayed off with nobody told). Armed again; where Android refuses a camera or sensor
+     * service from the background, a notice says Sentry is off and opens Haley to arm it.
+     */
+    public static void comeBack(Context c) {
+        Context app = c.getApplicationContext();
+        known = app;
+        if (current != null) return;
+        try { if (!app.getSharedPreferences("haley_sentry", Context.MODE_PRIVATE).getBoolean("wanted", false)) return; }
+        catch (RuntimeException unreadable) { return; }
+        try { app.startForegroundService(new Intent(app, HaleySentry.class)); HaleyDiagnostics.init(app); HaleyDiagnostics.line("sentry armed again after Haley was closed"); }
+        catch (RuntimeException refused) {
+            HaleyDiagnostics.init(app); HaleyDiagnostics.line("sentry not armed again: " + refused.getClass().getSimpleName());
+            try {
+                android.app.NotificationManager nm = app.getSystemService(android.app.NotificationManager.class);
+                Intent haley = HaleyScreen.intent(app);
+                if (nm == null) return;
+                if (nm.getNotificationChannel(HaleyBackgroundWakeService.CHANNEL) == null)
+                    nm.createNotificationChannel(new android.app.NotificationChannel(HaleyBackgroundWakeService.CHANNEL, "Haley wake", android.app.NotificationManager.IMPORTANCE_LOW));
+                nm.notify(7413, new Notification.Builder(app, HaleyBackgroundWakeService.CHANNEL)
+                        .setSmallIcon(com.privateagent.private_agent.R.drawable.ic_haley)
+                        .setContentTitle("Sentry is off")
+                        .setContentText("Android closed Haley and would not let Sentry start again by itself. Open Haley to arm it.")
+                        .setContentIntent(haley == null ? null : android.app.PendingIntent.getActivity(app, 5, haley,
+                                android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT))
+                        .setAutoCancel(true).build());
+            } catch (RuntimeException ignored) { }
+        }
+    }
     public static void screen(Consumer<Map<String, Object>> to) { screen = to; }
 
     /** Asked for while her screen is in front. [then] hears whether it is really watching. */
@@ -102,6 +143,7 @@ public final class HaleySentry extends Service {
     }
 
     public static void disarm() {
+        wanted(null, false);
         HaleySentry s = current;
         if (s != null) s.end();
     }
@@ -147,6 +189,7 @@ public final class HaleySentry extends Service {
             if (!sensors.registerListener(listener, sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), SensorManager.SENSOR_DELAY_NORMAL))
                 throw new IllegalStateException("No motion sensor");
             log("armed, camera " + camera);
+            wanted(this, true);
             HaleyBackgroundWakeService.refreshNotice();
             tell(true);
         } catch (RuntimeException failure) {

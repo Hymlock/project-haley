@@ -29,6 +29,7 @@ void main() {
     'ocr_chart_bridge.dart': (1, 'rows of the table on screen'),
     'haley_first_slice.dart': (1, 'a pattern that reads her replies, not a question'),
     'haley_headless_turn.dart': (1, 'a yes or no about the whole request'),
+    'haley_follow_up_section.dart': (1, 'the name of the switch for her "Did you mean me?" question, not a question'),
     'haley_report_copies.dart': (1, 'two files whose names differ only by extension: the extension names it'),
   };
 

@@ -91,10 +91,12 @@ void main() {
     for (final q in ['what do I have to do to fix a flat', 'am I free to go', 'what is the capital of France']) {
       expect(HaleyCalendar.asksAboutDay(q), isFalse, reason: q);
     }
-    for (final q in ['open my calendar', 'Open my calendar.', 'launch the calendar app', 'pull up my calendar', 'please open google calendar']) {
+    for (final q in ['open my calendar', 'Open my calendar.', 'launch the calendar app', 'pull up my calendar', 'please open google calendar',
+        'Haley, open my calendar', 'can you open up my calendar please', 'show me my calendar', 'take me to my calendar',
+        'I want to see my calendar', 'open the calendar for me', 'hey haley show my calendar', 'go ahead and open calendar now']) {
       expect(HaleyCalendar.opensApp(q), isTrue, reason: q);
     }
-    for (final q in ['my calendar', "open Haley's calendar", "what's on my calendar tomorrow"]) {
+    for (final q in ['my calendar', "open Haley's calendar", "what's on my calendar tomorrow", 'show me calendar access', 'check my calendar for Friday', 'open my calendar settings']) {
       expect(HaleyCalendar.opensApp(q), isFalse, reason: q);
     }
   });

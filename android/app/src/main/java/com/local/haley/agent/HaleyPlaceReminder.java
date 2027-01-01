@@ -391,10 +391,14 @@ public final class HaleyPlaceReminder extends BroadcastReceiver {
                 continue;
             }
             if (!hasLocation(c) || (!reboot && pending(c, row, false) != null)) continue;
-            // A reboot is not an arrival. Re-establish outside only from a new precise fix or a later real exit.
+            // A reboot is not an arrival: a fresh precise fix says where the phone is. Without one,
+            // where it was before the restart stands, so an owner who was away still gets the reminder
+            // on the next arrival (review Dec 30, #10: it was taken as "inside" and the arrival was
+            // lost). Someone who was already there stays there, and nothing is claimed.
             drop(c, row);
             Boolean here = inside(c, row.getDouble("lat"), row.getDouble("lon"));
-            row.put("epoch", UUID.randomUUID().toString()).put("outside", Boolean.FALSE.equals(here));
+            boolean outside = here != null ? !here : row.optBoolean("outside", false);
+            row.put("epoch", UUID.randomUUID().toString()).put("outside", outside);
             save(c, rows);
             try {
                 subscribe(c, row);

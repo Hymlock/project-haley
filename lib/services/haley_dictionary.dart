@@ -18,6 +18,7 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 import 'haley_intercepts.dart' show HaleyTurnResult;
+import 'haley_polite.dart';
 
 class DictionarySense {
   const DictionarySense(this.pos, this.definition, this.synonyms, this.opposites, this.example);
@@ -68,7 +69,7 @@ class HaleyDictionary {
       .replaceAll(RegExp(r"[’']"), '')
       .replaceAll(RegExp(r'[?!.,"]+'), '')
       .replaceFirst(RegExp(r'^(?:hey\s+)?haley[\s,]+'), '')
-      .replaceFirst(RegExp(r'^(?:please|can you|could you)\s+'), '')
+      .replaceFirst(HaleyPolite.opener, '').replaceFirst(HaleyPolite.closer, '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 

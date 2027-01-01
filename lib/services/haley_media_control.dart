@@ -21,6 +21,7 @@ import 'haley_arrival.dart';
 import 'haley_undo.dart';
 
 import 'haley_intercepts.dart' show HaleyTurnResult;
+import 'haley_polite.dart';
 
 class MediaSessionInfo {
   const MediaSessionInfo({
@@ -120,7 +121,7 @@ class HaleyMediaControl {
       .replaceAll(RegExp(r"[’']"), '')
       .replaceAll(RegExp(r'[?!.,]+'), '')
       .replaceFirst(RegExp(r'^(?:hey\s+)?haley[\s,]+'), '')
-      .replaceFirst(RegExp(r'^(?:please|can you|could you)\s+'), '')
+      .replaceFirst(HaleyPolite.opener, '').replaceFirst(HaleyPolite.closer, '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 

@@ -4451,7 +4451,8 @@ class JarvisService extends ChangeNotifier {
           emailReply = _privately(HaleyHomeReads.say(await HaleyHomeReads.still(InboxService.instance.emails())));
         } else {
           final triage = await EmailTriageService.instance.triageEmail(trimmed);
-          emailReply = '${triage.summary} Priority is flagged as ${triage.priority.name}. Would you like me to open a draft reply for you?';
+          // No offer she cannot carry out: nothing waits for a yes to a draft here (review Dec 30, #39).
+          emailReply = '${triage.summary} Priority is flagged as ${triage.priority.name}.';
         }
 
         _lastJarvisSpeech = emailReply;

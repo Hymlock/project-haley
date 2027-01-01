@@ -112,6 +112,8 @@ class _HaleyFollowUpSectionState extends State<HaleyFollowUpSection> {
       ],
       if (mode != 'OFF') ...[
         when('unlocked', 'Only while unlocked', 'Off: she also keeps listening on the lock screen.'),
+        when('askFirst', 'Ask "Did you mean me?" first',
+            'Off: what you say is taken as a request, as if you had said her name. On: she asks first, and only a yes runs it.'),
         when('quiet', 'Only when nothing is playing',
             'Off: she also keeps listening over music and videos, which she may mistake for you.'),
         if (learns)

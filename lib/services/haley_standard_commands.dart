@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 // The everyday commands people know from Google Assistant/Gemini, Siri,
 // Alexa and Bixby that Jarvis/Haley did not already handle. Jarvis keeps its
 // own (stop, louder, flashlight, screenshot, call, text, alarms, calendar,
@@ -52,6 +52,8 @@ import 'haley_timers.dart';
 import 'haley_undo.dart';
 import 'haley_volume.dart';
 import 'todo_service.dart';
+import 'haley_polite.dart';
+import 'haley_landing.dart';
 
 /// An Android intent to start: action, optional data URI and extras.
 final class IntentSpec {
@@ -382,7 +384,7 @@ class HaleyStandardCommands {
       .replaceAll(RegExp(r'[?!.,]+$'), '')
       .replaceFirst(RegExp(r'^(?:hey\s+)?haley[\s,]+'), '')
       .replaceFirst(RegExp(r'^(?:(?:um+|uh+|er+|so|okay|ok|and|then|also)[\s,]+)+'), '')
-      .replaceFirst(RegExp(r'^(?:please|can you|could you|would you)\s+'), '')
+      .replaceFirst(HaleyPolite.opener, '').replaceFirst(HaleyPolite.closer, '')
       // Speech often writes the past tense or splits a word: "turned of the flash light".
       .replaceFirst(RegExp(r'^turned\b'), 'turn')
       .replaceFirst(RegExp(r'^turn of\b'), 'turn off')
@@ -789,8 +791,8 @@ class HaleyStandardCommands {
     // Her reminders ring as alarms and timers with a name, so that is where they are listed.
     if (_remindersAsked.hasMatch(t)) return () async => 'Your reminders are alarms and timers with their own names. ${await _showAlarms()}';
     if (RegExp(r'^(?:(?:show(?: me)?|list|what are) (?:my |the )?)?alarms? (?:on weekdays|on weekends|every weekday|every weekend|daily)$').hasMatch(t)) {
-      return () => _clockApp(const IntentSpec('android.intent.action.SHOW_ALARMS'),
-          'I asked Clock to open your alarm list. Check the repeat days there; I cannot filter the alarms from here.');
+      return () => _clockShow(const IntentSpec('android.intent.action.SHOW_ALARMS'), 'your alarm list', _alarmTab,
+          (where) => '$where Check the repeat days there; I cannot filter the alarms from here.');
     }
     final extend = RegExp(
         r'^(?:add|give me|put) (?:another )?(\d{1,3}|[a-z]+(?: [a-z]+)?) (?:more |extra )?(seconds?|minutes?|hours?)(?: more)?(?:(?: to| on) (?:the |my )?([a-z0-9]+(?: [a-z0-9]+)? )?(timer))?$')
@@ -800,8 +802,8 @@ class HaleyStandardCommands {
       if (secs > 0) return () => _extendTimer(secs, extend[3]?.trim(), named: extend[4] != null);
     }
     if (extend != null && extend[4] != null) {
-      return () => _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'),
-          'I asked Clock to open your timers. I did not add time; adjust the countdown in Clock.');
+      return () => _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'your timers', _timerTab,
+          (where) => '$where I did not add time; adjust the countdown in Clock.');
     }
     if (extend != null && _timers.any((timer) => timer.ends.isAfter(_clock()))) {
       return () async => 'If you mean the timer, I cannot add time here. Say “show my timers” to adjust it in Clock.';
@@ -812,15 +814,14 @@ class HaleyStandardCommands {
         if (own != null) return own;
         final left = _timeLeft();
         if (left != null) return left;
-        return _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'),
-            'I cannot see the countdown now. I asked Clock to open your timers.');
+        return _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'your timers', _timerTab, (where) => 'I cannot see the countdown now. $where');
       };
     }
     if (RegExp(r'^(?:show(?: me)?|check|open|pull up|bring up|how long is left on) (?:the |my |all my )?timers?$|^how much time is left$').hasMatch(t)) {
-      return () => _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'Here are your timers in the Clock app.');
+      return () => _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'your timers', _timerTab, (where) => where);
     }
     if (RegExp(r'^(?:start|open) (?:a |the )?stopwatch$').hasMatch(t)) {
-      return () => _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'I opened Clock. Select Stopwatch and tap Start.');
+      return () => _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'the stopwatch', const ['Stopwatch'], (where) => '$where Tap Start.');
     }
     // Quick answers, offline.
     if (timeUntil(t, _clock()) != null) return () async => timeUntil(t, _clock());
@@ -918,7 +919,8 @@ class HaleyStandardCommands {
       };
     }
     if (HaleyVolume.parse(figures(t)) case final ask?) return () => HaleyVolume.run(ask, shell: _shell);
-    final bt = _brightTo.firstMatch(t);
+    // "Fifty percent" as well as "50%" (review Dec 30, #20), as the volume already reads it.
+    final bt = _brightTo.firstMatch(figures(t));
     if (bt != null) {
       final p = int.parse((bt.group(1) ?? bt.group(2))!).clamp(1, 100);
       return () => _brightnessAt(p);
@@ -1323,8 +1325,8 @@ class HaleyStandardCommands {
       final note = await _clockNote('cancel', what);
       if (note == 'done') return 'Cancelled the timer in the Clock app.';
       if (named || all || note == 'several' || note == 'failed') {
-        return _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'),
-            'I could not identify and stop that timer. I opened your timers in Clock so you can choose.');
+        return _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'your timers', _timerTab,
+            (where) => 'I could not identify and stop that timer. $where Choose the one to stop there.');
       }
       return _clockApp(const IntentSpec('android.intent.action.DISMISS_TIMER'),
           'I have no timer of mine running, so I asked the Clock app to stop a ringing timer.');
@@ -1351,8 +1353,8 @@ class HaleyStandardCommands {
     final stopped = await _own!.cancel(accepted);
     if (!clockStopped) {
       final partial = stopped.isEmpty ? '' : 'Cancelled ${stopped.length} of ${hit.length} timers. ';
-      return _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'),
-          '${partial}I could not stop ${clock.length == 1 ? _named(clock.single) : 'those timers'} from here, so I opened your timers in Clock. Tap stop there.');
+      return _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'your timers', _timerTab, (where) =>
+          '${partial}I could not stop ${clock.length == 1 ? _named(clock.single) : 'those timers'} from here. $where Tap stop there.');
     }
     if (stopped.length != hit.length) {
       return stopped.isEmpty ? 'I could not confirm the timer stopped. It is still on my list.'
@@ -1384,8 +1386,8 @@ class HaleyStandardCommands {
       if (hit.length == 1) await _own!.hold(hit.single, pause);
       return pause ? 'Paused the timer.' : 'The timer is running again.';
     }
-    return _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'),
-        'I could not ${pause ? 'pause' : 'resume'} it from here, so I opened your timers in Clock.');
+    return _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'your timers', _timerTab,
+        (where) => 'I could not ${pause ? 'pause' : 'resume'} it from here. $where');
   }
 
   Future<String> _extendTimer(int secs, String? what, {required bool named, int? id}) async {
@@ -1404,8 +1406,8 @@ class HaleyStandardCommands {
       final left = old.ends.difference(_clock()).inSeconds + secs;
       if (left > 24 * 3600) return 'Timers go up to 24 hours.';
       if (!await _stopInClock([old])) {
-        return _clockApp(const IntentSpec('android.intent.action.SHOW_TIMERS'),
-            'I could not add time from here, so I opened your timers in Clock. It is still running as before.');
+        return _clockShow(const IntentSpec('android.intent.action.SHOW_TIMERS'), 'your timers', _timerTab,
+            (where) => 'I could not add time from here. $where It is still running as before.');
       }
       if ((await _own.cancel([old])).isEmpty) return 'I stopped the old timer but could not update my timer list. I did not start another one.';
       final set = await _setTimer(left, old.label);
@@ -1673,8 +1675,8 @@ class HaleyStandardCommands {
 
   Future<String> _showAlarms() async {
     final at = (await _nextAlarm())?.at, mine = await _mineSaid(at);
-    return _clockApp(const IntentSpec('android.intent.action.SHOW_ALARMS'),
-        '${at == null ? '' : 'Your next alarm is at ${clockTime(at.hour, at.minute)} ${_dayOf(at)}. '}Here are your alarms in the Clock app.$mine');
+    return _clockShow(const IntentSpec('android.intent.action.SHOW_ALARMS'), 'your alarms', _alarmTab, (where) =>
+        '${at == null ? '' : 'Your next alarm is at ${clockTime(at.hour, at.minute)} ${_dayOf(at)}. '}$where$mine');
   }
 
   static final _snooze = RegExp(r'^(?:hit |press )?snooze(?: (?:the|my|this|that) alarm| it| that| alarm| button)?(?:(?: for)? (.+))?$');
@@ -2169,7 +2171,28 @@ class HaleyStandardCommands {
     return 'I asked the Clock app to set an alarm for ${clockTime(a.hour, a.minute)}$when.';
   }
 
+  /// The names Clock apps give their timer and alarm tabs.
+  static const _timerTab = ['Timer', 'Timers', 'Countdown'];
+  static const _alarmTab = ['Alarm', 'Alarms'];
+
   Future<String> _clockApp(IntentSpec s, String done) async => await _launch(s) ? done : 'The Clock app could not do that.';
+
+  /// Clock opened on a place in it ([what]: "your timers"; [tab]: the names its tab goes by).
+  /// What she says of it ([say] gets that sentence) comes only after she has looked where she
+  /// landed: there, she says so; elsewhere, which tab to tap; when she cannot tell, only what she
+  /// asked (owner, Dec 30: never "Here are your alarms" and then that they did not show).
+  Future<String> _clockShow(IntentSpec s, String what, List<String> tab, String Function(String where) say) async {
+    final open = Stopwatch()..start();
+    final launched = await _launch(s);
+    debugPrint('[HaleyPanel] clock show launch ms=${open.elapsedMilliseconds} ok=$launched');
+    if (!launched) return 'The Clock app could not do that.';
+    final where = switch (await HaleyLanding.reach(tab)) {
+      true => 'Here ${what.endsWith('s') ? 'are' : 'is'} $what in the Clock app.',
+      false => 'I opened Clock, but it did not show its ${tab.first} tab; tap ${tab.first} there.',
+      null => 'I asked Clock to open $what.',
+    };
+    return say(where);
+  }
 
 
   Future<String> _openBrowserAddress(String address) {

@@ -24,7 +24,7 @@ internal object ShizukuFiles {
     fun restricted(path: String) = listOf("Android/data","Android/obb").any { path == it || path.startsWith(it + "/") }
     fun needed(call: MethodCall) = restricted(call.argument<String>("path").orEmpty()) || restricted(call.argument<String>("to").orEmpty())
     private fun allowed(c: Context): Boolean =
-        c.getSharedPreferences("FlutterSharedPreferences",Context.MODE_PRIVATE).getBoolean("flutter.haley_skill_shell",false) &&
+        c.getSharedPreferences("FlutterSharedPreferences",Context.MODE_PRIVATE).getBoolean("flutter.haley_skill_shell",true) &&
             Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED && Shizuku.getUid() == 2000
 
     fun ready(context:Context) = runCatching { allowed(context) }.getOrDefault(false)

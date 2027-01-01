@@ -34,7 +34,10 @@ public final class MovePolicy {
       // them would rearm a pending location reminder or stop another player.
       "haley_place_reminders", "haley_media_sleep",
       // A manual microphone pause is a choice about this physical phone.
-      "haley_wake_privacy");
+      "haley_wake_privacy",
+      // How this phone runs her model, what its own Auto-start allows, the screen-control safety
+      // net count and an armed Sentry all belong to this physical phone (Dec 30).
+      "haley_model_host", "haley_autostart", "haley_screen_repair", "haley_sentry");
 
   /** Where a folder or file lives. */
   public enum Root { FILES, NO_BACKUP, FLUTTER }

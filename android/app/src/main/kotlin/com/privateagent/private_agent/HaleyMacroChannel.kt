@@ -68,8 +68,16 @@ object HaleyMacroChannel {
                         // Under the card is the app the owner means, never the card's own words.
                         try { result.success(s.dumpScreen(call.argument<String>("formWindow"))) } catch (e: Exception) { result.error("DUMP_FAILED", e.message, null) } finally { done.run() }
                     }
-                "clickAt" -> under(true) { it, end ->
-                    it.clickAt((call.argument<Number>("x") ?: 0).toFloat(), (call.argument<Number>("y") ?: 0).toFloat(), end)
+                "clickAt" -> {
+                    // A tap asked for one app, within a time: it is left when either has gone by the
+                    // moment it would land (her look at where Clock landed, Dec 31: a late tap must
+                    // never hit what the owner has open by then).
+                    val only = call.argument<String>("package")
+                    val by = call.argument<Number>("withinMs")?.let { android.os.SystemClock.uptimeMillis() + it.toLong() }
+                    under(true) { it, end ->
+                        if (by != null && android.os.SystemClock.uptimeMillis() > by || only != null && it.packageUnderCard() != only) end.success(false)
+                        else it.clickAt((call.argument<Number>("x") ?: 0).toFloat(), (call.argument<Number>("y") ?: 0).toFloat(), end)
+                    }
                 }
                 "press" -> under(true) { it, end ->
                     it.press(call.argument<Number>("x")?.toInt() ?: 0, call.argument<Number>("y")?.toInt() ?: 0, end)

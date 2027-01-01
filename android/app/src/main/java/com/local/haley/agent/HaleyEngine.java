@@ -56,10 +56,25 @@ final class HaleyEngine {
         long version;
         try { version = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime; } catch (Exception e) { version = 0; }
         if (p.getLong("tunedInstall", 0) != version) p.edit().putLong("tunedInstall", version).putInt("tunedDeaths", 0).commit();
+        // Deaths counted before exit reasons were read may be the phone's own kills: cleared once.
+        if (!p.getBoolean("tunedReasonsRead", false)) p.edit().putBoolean("tunedReasonsRead", true).putInt("tunedDeaths", 0).commit();
         // The mark holds the process that set it: another answer still running in this same process
         // is not a death (Dec 14: overlapping answers counted one by mistake).
         int mark = p.getInt("tunedTryingPid", 0);
-        if (mark != 0 && mark != android.os.Process.myPid()) {
+        int how = mark != 0 && mark != android.os.Process.myPid() ? howDied(c, mark) : DIED_OUTSIDE;
+        if (how == DIED_LOW_MEMORY && !p.getBoolean("tunedLowMemoryOnce", false)) {
+            // Android ran out of memory while she loaded or answered: one such kill passes (something
+            // else may have filled the phone); a second in a row on this window steps it down.
+            p.edit().putInt("tunedTryingPid", 0).putBoolean("tunedLowMemoryOnce", true).commit();
+            HaleyDiagnostics.line("chat larger window: low memory ended the app inside it once; tried again");
+        } else if (how == DIED_LOW_MEMORY) {
+            p.edit().putInt("tunedTryingPid", 0).putInt("tunedDeaths", 2).putLong("tunedDiedAt", System.currentTimeMillis()).commit();
+            HaleyDiagnostics.line("chat larger window: low memory ended the app inside it twice in a row");
+        } else if (mark != 0 && mark != android.os.Process.myPid() && how == DIED_OUTSIDE) {
+            // The phone ended it (its memory guard, a swipe, an update): not the window's fault.
+            p.edit().putInt("tunedTryingPid", 0).commit();
+            HaleyDiagnostics.line("chat larger window: the app was ended from outside inside it; not counted");
+        } else if (mark != 0 && mark != android.os.Process.myPid()) {
             int deaths = p.getInt("tunedDeaths", 0) + 1;
             p.edit().putInt("tunedTryingPid", 0).putInt("tunedDeaths", deaths).putLong("tunedDiedAt", System.currentTimeMillis()).commit();
             HaleyDiagnostics.line("chat larger window: the app stopped inside it (" + deaths + " in a row)");
@@ -71,9 +86,39 @@ final class HaleyEngine {
         return safe;
     }
 
+    /**
+     * Whether the process that held the mark died of the engine itself: a crash, native or not, as
+     * Android recorded its exit. A kill by the phone (its memory guard's SIGKILL, low memory, a swipe
+     * away) is not the larger window failing (the RedMagic guard killed the model process nine times
+     * on Dec 30). No record: not counted.
+     */
+    static final int DIED_OUTSIDE = 0, DIED_CRASH = 1, DIED_LOW_MEMORY = 2;
+    static int howDied(Context c, int pid) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return DIED_CRASH; // no record there: the old rule
+        try {
+            ActivityManager am = c.getSystemService(ActivityManager.class);
+            for (android.app.ApplicationExitInfo e : am.getHistoricalProcessExitReasons(c.getPackageName(), pid, 1)) {
+                if (e.getPid() != pid) continue;
+                return died(e.getReason());
+            }
+        } catch (RuntimeException unreadable) { }
+        return DIED_OUTSIDE;
+    }
+    /** Android's low-memory kill can be the larger window's own doing on a smaller phone; the guard's
+     *  SIGKILL (REASON_SIGNALED / OTHER), a swipe or an update never is. */
+    static int died(int reason) {
+        if (crashed(reason)) return DIED_CRASH;
+        return reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY ? DIED_LOW_MEMORY : DIED_OUTSIDE;
+    }
+    static boolean crashed(int reason) {
+        return reason == android.app.ApplicationExitInfo.REASON_CRASH
+            || reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+            || reason == android.app.ApplicationExitInfo.REASON_ANR;
+    }
+
     static void trying(Context c, boolean on) {
         SharedPreferences.Editor e = prefs(c).edit().putInt("tunedTryingPid", on ? android.os.Process.myPid() : 0);
-        if (!on) e.putInt("tunedDeaths", 0);
+        if (!on) e.putInt("tunedDeaths", 0).putBoolean("tunedLowMemoryOnce", false); // it worked: the count starts over
         e.commit();
     }
 
@@ -104,6 +149,29 @@ final class HaleyEngine {
     static int threads(Context c) {
         int most = Runtime.getRuntime().availableProcessors(), own = cores(c);
         return own > 0 ? Math.min(own, most) : Math.min(most, LocalChat.fastCores());
+    }
+
+    /**
+     * Threads for a stretch written while her voice is saying the part before it. The model's
+     * threads wait for each other at every step, so one of them sharing a core with the voice holds
+     * all of them back; the voice's own share of the cores (LocalVoice.kokoroThreads: half the
+     * cores, two to four) is left to it. At least two stay with the model.
+     */
+    static int whileSpeaking(Context c, int threads) {
+        int cores = Runtime.getRuntime().availableProcessors();
+        int voice = Math.max(2, Math.min(4, cores / 2));
+        return Math.max(2, Math.min(threads, cores - voice));
+    }
+
+    /**
+     * Threads for the first stretch of a spoken answer: her own process is busy then too (the card,
+     * listening, the voice getting ready), and the engine's threads wait for each other, so one core
+     * taken left all of them crawling: 2 tokens a second on all 8 cores, RedMagic Dec 31. Two cores
+     * stay free.
+     */
+    static int beforeSpeaking(Context c, int threads) {
+        int cores = Runtime.getRuntime().availableProcessors();
+        return Math.max(2, Math.min(threads, cores - 2));
     }
 
     /** One finished answer: stats as LocalChat gets them. */

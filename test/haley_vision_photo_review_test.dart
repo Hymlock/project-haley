@@ -71,6 +71,8 @@ void main() {
       expect(request.headers['Authorization'], 'Bearer test-key');
       final body = jsonDecode(request.body) as Map;
       expect(body['model'], 'vision-only');
+      // The owner's reply length, not a short fixed cap (RedMagic, Dec 30: "what do you see" was cut off).
+      expect(body['max_tokens'], greaterThanOrEqualTo(1024));
       final parts = (body['messages'] as List).single['content'] as List;
       expect(parts[0]['text'], question);
       expect(parts[1]['image_url']['url'], 'data:image/png;base64,${base64Encode(approved!)}');

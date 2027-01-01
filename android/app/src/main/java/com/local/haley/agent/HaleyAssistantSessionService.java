@@ -197,6 +197,16 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
     static final Pattern SHOW_QUEUE = Pattern.compile(
             "^(?:show|view|open)(?: me)? (?:the |my )?(?:steps|queue|queue card|list)$", Pattern.CASE_INSENSITIVE);
 
+    /**
+     * "Stop", "cancel", "never mind" while a fall check waits call its text off. Only these: a goodbye
+     * or "I'm done for" from someone who fell must not (independent review, Dec 30).
+     */
+    static final Pattern FALL_CALL_OFF = Pattern.compile(
+            "^(?:(?:ok|okay|no|nope),? )*(?:stop|cancel|never ?mind|nevermind|false alarm|dont send|don't send|do not send)"
+            + "(?: (?:it|that|this|the text|the message|please|now))*(?:,? haley)?$", Pattern.CASE_INSENSITIVE);
+
+    /** Words that stop her work, not only the talk. */
+    static final Pattern HALT = Pattern.compile("(?i)\\b(?:stop|cancel|never ?mind|nevermind|enough|quiet|shut up|be quiet|hush)\\b");
     static final Pattern STOP = Pattern.compile(
             // "Stop the music" or "cancel my alarm" is an order for a tool, not the end of the talk.
             // Said loosely too (master list: fuzzy stop words): "okay that's it", "no thanks Haley",
@@ -210,7 +220,9 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             + "|(?:that's all|thats all|that is all) i (?:need|needed|wanted)"
             + "|(?:bye bye|that is all|that's it|thats it|that is it|i'm done|im done|i am done|we're done|were done|we are done"
             + "|all done|done|nothing else|no thanks|no thank you|see you(?: later)?|see ya(?: later)?|talk (?:to you )?later|later|good ?night|cheers|dismiss)"
-            + "(?:,? (?:for now|for today|for tonight|thanks|thank you|now))?)(?:,? haley)?$",
+            // "for" too: the cleaning takes a closing "now" off first, so "I'm done for now" arrives
+            // as "i'm done for" (review Dec 30, #25).
+            + "(?:,? (?:for now|for today|for tonight|thanks|thank you|now|for))?)(?:,? haley)?$",
             Pattern.CASE_INSENSITIVE);
 
     /**
@@ -559,7 +571,10 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
     static final Pattern HALEY_PAGE = Pattern.compile(
             "^(?:(?:wake|wake phrase|wake word|voice|speech|haley|jarvis|assistant|model|smart home|permission|app)s? settings|voice (?:check|readiness)|(?:the )?other model|(?:dark|light|system) (?:mode|theme)|(?:the )?scratchpad|line \\w+(?: \\w+)?|haley.?s? (?:notes|calendar|memory|workflows|skills|macros|task history|documents)|(?:my )?(?:memory|workflows|skills|macros|task history)|model (?:selection|settings|list|page)|permissions?(?: page)?)$", Pattern.CASE_INSENSITIVE);
 
-    private static List<HaleyVoiceApps.Installed> voiceMatches(Context c, String spoken) {
+    private static List<HaleyVoiceApps.Installed> voiceMatches(Context c, String spoken) { return voiceMatches(c, spoken, true); }
+
+    /** [ownFirst] false: every app of that name, so her tools can put the owner's own pick first. */
+    private static List<HaleyVoiceApps.Installed> voiceMatches(Context c, String spoken, boolean ownFirst) {
         if (spoken == null || spoken.length() > 128) return List.of();
         var pm = c.getPackageManager();
         var probe = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -569,7 +584,22 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             installed.add(new HaleyVoiceApps.Installed(
                     String.valueOf(entry.loadLabel(pm)), entry.activityInfo.packageName));
         }
-        return HaleyVoiceApps.matches(spoken, installed);
+        // "Clock by Google": one of the apps that share a name, as her question named it.
+        var by = java.util.regex.Pattern.compile("(?i)^(.+?) by ([a-z0-9]+)(?:,? number (\\d+))?[.!?]*$").matcher(spoken.trim());
+        if (by.matches()) {
+            var same = HaleyVoiceApps.matches(by.group(1), installed);
+            var labels = HaleyVoiceApps.labels(same);
+            for (int i = 0; i < same.size(); i++) {
+                if (labels.get(i).equalsIgnoreCase(spoken.trim().replaceAll("[.!?]+$", "").replace(" number", ", number").replace(",,", ","))) return List.of(same.get(i));
+            }
+        }
+        // Several apps with that name: the phone's own one for the job ("clock", "camera").
+        var found = HaleyVoiceApps.matches(spoken, installed);
+        if (found.size() > 1 && ownFirst) {
+            String own = HaleyVoiceApps.phoneDefault(c, spoken);
+            for (var app : found) if (app.pkg().equals(own)) return List.of(app);
+        }
+        return found;
     }
 
     /** Same strict launcher for queued steps, still restricted to an unlocked phone. */
@@ -694,8 +724,18 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
         if (s == null) { shot.run(); return; }
         s.clear(true);
         HaleyAnswerActivity.glow(false);
-        // Gone from the screen first: the window server takes a frame or two.
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(shot, 180);
+        // Gone from the screen first. A fixed wait was not enough while the phone was busy: her
+        // own "Listening" card was in the picture she was asked about (RedMagic, Dec 30). So the
+        // card must have drawn a frame without itself, then the window server gets its frame or two.
+        android.app.Dialog dialog = s.getWindow();
+        android.view.View decor = dialog == null || dialog.getWindow() == null ? null : dialog.getWindow().peekDecorView();
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        if (decor == null || !decor.isAttachedToWindow()) { main.postDelayed(shot, 180); return; }
+        boolean[] once = {false};
+        Runnable go = () -> { if (!once[0]) { once[0] = true; shot.run(); } };
+        decor.invalidate();
+        decor.postOnAnimation(() -> decor.postOnAnimation(() -> main.postDelayed(go, 150)));
+        main.postDelayed(go, 1200); // never held longer than this
     }
 
     static void uncover() {
@@ -922,6 +962,10 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             android.view.WindowManager.LayoutParams at = window.getWindow().getAttributes();
             at.alpha = gone ? 0f : 1f;
             window.getWindow().setAttributes(at);
+            // Window alpha is applied by the window manager, not drawn: her views are hidden too,
+            // so the frames a picture waits for are frames without her (RedMagic, Dec 30).
+            android.view.View decor = window.getWindow().peekDecorView();
+            if (decor != null) decor.setVisibility(gone ? android.view.View.INVISIBLE : android.view.View.VISIBLE);
         }
 
         private final Handler main = new Handler(Looper.getMainLooper());
@@ -1890,6 +1934,13 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             // Words heard without her name may be for someone in the room (Dec 26: the owner talking
             // to someone else was answered and acted on). The owner, Dec 26: "I would not disagree
             // to a 'Did you mean me' step at this point." She asks once; a yes runs the words.
+            // Off unless the owner turns it on (Dec 30, the owner: "Did you mean me is becoming
+            // extremely intrusive"): then the words are a request, as if her name had been said.
+            if (!HaleyBackgroundWakeService.followUp(getContext()).when("askFirst")) {
+                panelLog("follow-up: taken as a request");
+                route(said);
+                return;
+            }
             meantFor = said;
             meantAt = namedAt;
             panelLog("follow-up: asked did you mean me");
@@ -1937,6 +1988,13 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             switch (kind) {
                 case "spoken", "speechCancelled", "speechFailed", "speechMuted" -> {
                     panelLog("speech " + kind);
+                    // The end of her ready line while the answer is still being written: nothing
+                    // after speech happens yet (no closing, no listening), the answer follows.
+                    if (readySpeech != null && readySpeech.equals(value)) {
+                        readySpeech = null;
+                        // Cut off by the answer or another line: what cut it off owns what follows.
+                        if (answering != null || "speechCancelled".equals(kind)) return;
+                    }
                     // She was stopped in the middle of an answer still being written: the rest is not written either.
                     if ("speechCancelled".equals(kind) && telling && value != null && value.equals(tellingId) && answering != null) answering.stop();
                     // A photo read-back arms its yes only when this exact utterance ended whole, in
@@ -2124,8 +2182,28 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             }
         }
 
+        /** Counts requests: an answer that comes back after a newer request began is not shown or said. */
+        private long requests;
+
         private void route(final String said) {
+            requests++;
             stopCarried(); // a new request replaces an answer still going from a closed card
+            // ...and one still going here: an older chat answer written over the newer request's
+            // answer, and said after it (phone check, Dec 30: "what time is it" asked while she
+            // explained rainbows was answered, then "Preparing my reply..." and the rainbow over it).
+            LocalChat older = answering;
+            if (older != null) {
+                panelLog("older answer stopped: a newer request came");
+                older.superseded = true;
+                older.stop();
+                if (telling && voice != null) voice.cancelSpeech();
+                telling = false;
+                tellingId = null;
+                told.setLength(0);
+                answering = null;
+                releaseScreen();
+                keepAwake(false);
+            }
             // The answer to "Did you mean me?": only a plain yes runs the words she heard,
             // unlocked and within a minute; no drops them. Anything else is not taken as an answer or a
             // request (room talk carries on after her question): it is dropped, unless her name opens it.
@@ -2286,8 +2364,17 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             final boolean queueRequest = HaleyQueuePanel.namesQueue(asked);
             boolean talk = queueRequest || (live || !HaleyHeadless.runs().isEmpty() && SHOW_QUEUE.matcher(asked).matches())
                     && RUN_TALK.matcher(asked).matches();
-            if (unlocked() && HaleyHeadless.ready() && answering == null
-                    && (talk || COMPOUND.matcher(asked).find())) {
+            // "Open the clock app and show me the timer": the tools' own turn, as any request, so
+            // what it opens steps the card aside and quick steps get one short reply, never the
+            // queue card (owner, Dec 7 and Dec 11; RedMagic, Dec 30: 36 s on "0 of 2 done").
+            // The mark keeps the words a new request, never an answer to an earlier question.
+            if (!talk && unlocked() && HaleyHeadless.ready() && answering == null && COMPOUND.matcher(asked).find()) {
+                closeHearing();
+                stepsNext = true;
+                askTools(said, asked);
+                return;
+            }
+            if (unlocked() && HaleyHeadless.ready() && answering == null && talk) {
                 final long session = generation;
                 closeHearing();
                 HaleyHeadless.turn(HaleyHeadless.STEPS_MARK + said, by, result -> main.post(() -> {
@@ -3068,7 +3155,21 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                 });
                 return;
             }
+            if (FALL_CALL_OFF.matcher(words).find() && HaleyContextWatch.fallPending() && HaleyContextWatch.fallOk(null)) {
+                // "Cancel", "never mind", "stop" while she waits to hear whether the owner is all
+                // right is an answer to her: the text to the fall contact is called off, never left
+                // running behind an "Okay." (review Dec 30, #3).
+                leaveWith("Fall check cancelled. No text was sent.");
+                return;
+            }
             if (STOP.matcher(words).find()) {
+                // An outright stop ends her work too: an answer carried from a closed card and a model
+                // call still running for the last request (Dec 31: "stop" left it running five minutes).
+                // A thank-you or goodbye only ends the talk; work asked for goes on.
+                if (HALT.matcher(words).find()) {
+                    stopCarried();
+                    EmbeddedHaleyChat.stopAll();
+                }
                 // Every way of ending the talk is answered at once with a ready line, so the owner
                 // knows they were heard, then the panel goes.
                 leaveWith(words.matches(".*\\b(?:thank you|thanks)\\b.*") ? "You're welcome."
@@ -3258,9 +3359,11 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             if (app.matches() && unlocked() && free && !COMPOUND.matcher(app.group(1)).find()
                     && !HALEY_PAGE.matcher(app.group(1)).matches()
                     && !app.group(1).matches("(?i)(?:my |the )?calendar (?:access|permissions?)(?: please)?[?.!]*")) {
-                var named = voiceMatches(getContext(), app.group(1));
-                // Several fit: her one shared question asks, shows them and remembers (owner, Dec 12).
-                if (named.size() > 1 && HaleyBackgroundWakeService.backgroundTools(getContext())) {
+                boolean tools = HaleyBackgroundWakeService.backgroundTools(getContext());
+                // Several fit: her tools pick as her screen does (the owner's pick, the phone's own, or
+                // her one shared question, remembered; owner, Dec 12 and Dec 30), and open it.
+                var named = voiceMatches(getContext(), app.group(1), !tools);
+                if (named.size() > 1 && tools) {
                     panelLog("heard route=app-choice");
                     askTools(said, words);
                     return;
@@ -3356,10 +3459,16 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             askTools(said, words, java.util.UUID.randomUUID().toString().replace("-", ""), by);
         }
 
+        /** The next askTools sends its words as a request of several steps (HaleyHeadless.STEPS_MARK). */
+        private boolean stepsNext;
+
         private void askTools(final String said, final String words, final String turnId, final String source) {
+            final boolean steps = stepsNext;
+            stepsNext = false;
             final HaleySecondReading mine = reading;
             final long turn = utterance;
             final long session = generation;
+            final long request = requests;
             final long asked = android.os.SystemClock.elapsedRealtime();
             final String how = source; // the tools may be up only after something else was said
             setStatus("Working…");
@@ -3390,8 +3499,8 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                 final long previewUtterance = utterance;
                 final String[] previewSpeech = {null};
                 final String[] spokenDraft = {""};
-                HaleyHeadless.turn(said, how, turnId, draft -> {
-                    if (session != generation || toolBusy != session || previewUtterance != utterance || !unlocked()) return;
+                HaleyHeadless.turn(steps ? HaleyHeadless.STEPS_MARK + said : said, how, turnId, draft -> {
+                    if (session != generation || request != requests || toolBusy != session || previewUtterance != utterance || !unlocked()) return;
                     if (reply != null) reply.setText(draft);
                     HaleyVisibleVoice.Engine engine = voice;
                     if (engine == null || !draft.startsWith(spokenDraft[0])) return;
@@ -3409,6 +3518,9 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                     if (EmbeddedHaleyChat.onModelWait == thinking) EmbeddedHaleyChat.onModelWait = null;
                     main.postDelayed(() -> { if (!HaleyHeadless.longJobRunning()) settleScreen(); }, 1500);
                     if (session != generation) return;
+                    // A newer request is being answered: this older answer would replace it (owner's
+                    // phone, Dec 30: a 16 s headlines answer over the payday answer, her speech cut off).
+                    if (request != requests) { panelLog("older answer dropped: a newer request came"); return; }
                     toolBusy = -1;
                     Object spoken = result == null ? null : result.get("spoken");
                     if (previewSpeech[0] != null) {
@@ -3605,6 +3717,21 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                             out = "I couldn't open the phone app. No call was started.";
                         }
                     }
+                    // The tools opened an app ("open clock", "open the clock app and show me the timer"):
+                    // the card steps aside as it does for an app it opens itself, and what she has to
+                    // say is said in her own voice (RedMagic, Dec 30: the card stayed over the clock,
+                    // listening, for 13 s). A question, or work still going, keeps the card.
+                    // Only an app her tools asked for in this turn counts, never one that came up by itself.
+                    boolean opened = HaleyArrival.askedAt() > asked;
+                    if (opened && !out.contains("?") && result.get("choices") == null && result.get("memoryAck") == null
+                            && !Boolean.TRUE.equals(result.get("working")) && !HaleyHeadless.longJobRunning() && unlocked()) {
+                        panelLog("tool opened an app: card steps aside");
+                        HaleyHeadless.delivered(result);
+                        endVoice();
+                        hide();
+                        if (!out.isBlank()) HaleySay.say(getContext(), out);
+                        return;
+                    }
                     // What kind of reply was shown (never its words): a question ("Did you mean ...?")
                     // must be visible and is checked in the log (owner, Dec 9: never saw one).
                     panelLog("tool reply shown=" + (reply != null && reply.isShown()) + " len=" + out.length()
@@ -3784,8 +3911,15 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             final String label = name == null || name.isBlank() ? "Haley" : name;
             title.setTextColor(HaleyPalette.GLASS.ink);
             title.setTextSize(HaleyTone.LABEL);
-            title.setSingleLine(true);
+            // Two lines on a small card, the whole name on a large one: never one cut line (owner, Dec 18
+            // and Dec 30: picture information cut off).
+            title.setMaxLines(TITLE_LINES);
             title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            // However the card's width changes (tap, reset, Organize, undo), a large card shows it all.
+            card.addOnLayoutChangeListener((laid, fromX, fromY, toX, toY, wasX, wasY, wasToX, wasToY) -> {
+                int lines = toX - fromX > small ? Integer.MAX_VALUE : TITLE_LINES;
+                if (title.getMaxLines() != lines) laid.post(() -> title.setMaxLines(lines));
+            });
             TextView close = new TextView(ctx);
             close.setText("✕");
             close.setTextColor(HaleyTone.accent(getContext()));
@@ -5007,13 +5141,24 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
             });
         }
 
+        /** How many lines a card's title takes on a small card. */
+        static final int TITLE_LINES = 2;
+
+        /** What Details says about one of her pictures: its whole name, size, and where it is kept. */
+        static String pictureFacts(String title, int width, int height, int kb) {
+            String name = title == null || title.isBlank() ? "" : title.trim() + "\n";
+            return name + width + " × " + height + " pixels\nPNG, " + kb + " KB\n"
+                    + "Made by Haley. Also kept in Generated images.";
+        }
+
         private void pictureDetails(String title, android.graphics.Bitmap bitmap) {
             final Context ctx = getContext();
             final float dp = ctx.getResources().getDisplayMetrics().density;
             TextView text = new TextView(ctx);
             int kb = Math.round(png(bitmap).length / 1024f);
-            text.setText(bitmap.getWidth() + " × " + bitmap.getHeight() + " pixels\nPNG, " + kb + " KB\n"
-                    + "Made on this phone by Haley. Also kept in Generated images.");
+            // Every picture card here comes from her own Generated images (made here, by a service
+            // she asked, or her edit): its whole name first, then only what is true of all of them.
+            text.setText(pictureFacts(title, bitmap.getWidth(), bitmap.getHeight(), kb));
             text.setTextColor(HaleyPalette.GLASS.ink);
             text.setTextSize(HaleyTone.LABEL);
             int pad = Math.round(10 * dp);
@@ -5117,7 +5262,6 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                     + "(?: (?:picture|image|photo|drawing|painting|illustration|sound|sound effect|song|tune|piece of music|clip))?(?: (?:of|about|with|showing|for))? ", "");
             t = t.replaceFirst("(?i)^(?:a|an|the) ", "").replaceAll("[.!?]+$", "").trim();
             if (t.isEmpty()) return kind;
-            if (t.length() > 42) { t = t.substring(0, 42); int cut = t.lastIndexOf(' '); if (cut > 20) t = t.substring(0, cut); }
             StringBuilder out = new StringBuilder();
             java.util.Set<String> small = java.util.Set.of("a", "an", "the", "of", "in", "on", "at", "to", "and", "or", "with", "for", "by", "under", "over");
             String[] words = t.split(" ");
@@ -5213,7 +5357,7 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                         if (one != null) {
                             found.add(one);
                             names.add(e.label == null || e.label.isBlank() ? "Picture " + found.size()
-                                    : e.label.length() > 60 ? e.label.substring(0, 60) : e.label);
+                                    : e.label);
                         }
                     }
                 } catch (RuntimeException | OutOfMemoryError unreadable) {
@@ -6904,7 +7048,8 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                     String duration = exact ? soundLength(audio.bytes) : null;
                     String length = duration == null ? "" : ", " + duration;
                     said = exact ? title + "\nWAV, " + Math.round(bytes / 1024f) + " KB" + length + "\n"
-                            + "Made on this phone by Haley. Also kept in Generated audio."
+                            // Online and on-phone sounds share one library (HaleyAudioIntake): "on this phone" is not true of all.
+                            + "Made by Haley. Also kept in Generated audio."
                             : title + "\nThis exact sound is no longer available.";
                 } catch (RuntimeException unreadable) {
                     said = title + "\nKept in Generated audio.";
@@ -6992,8 +7137,7 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                         ids.add(e.id);
                         versions.add(e.contentVersion);
                         kinds.add(catalog.audioKind(e.id, e.contentVersion));
-                        names.add(e.label == null || e.label.isBlank() ? null
-                                : e.label.length() > 60 ? e.label.substring(0, 60) : e.label);
+                        names.add(e.label == null || e.label.isBlank() ? null : e.label);
                     }
                 } catch (RuntimeException unreadable) {
                     panelLog("last sounds failed " + unreadable.getClass().getSimpleName());
@@ -7118,8 +7262,7 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                     panelLog("last picture failed " + unreadable.getClass().getSimpleName());
                 }
                 final android.graphics.Bitmap shown = found;
-                final String about = label == null || label.isBlank() ? null
-                        : label.length() > 120 ? label.substring(0, 120) : label;
+                final String about = label == null || label.isBlank() ? null : label;
                 main.post(() -> {
                     if (session != generation) return;
                     String say = shown == null ? "I have not made a picture yet."
@@ -7314,7 +7457,7 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                         setStatus("You can ask again.");
                         return;
                     }
-                    panelShows(shown, description.length() > 60 ? description.substring(0, 60) : description);
+                    panelShows(shown, description);
                     if (reply != null) reply.setText("Here's your picture. It's saved in your image library.");
                     HaleyVisibleVoice.Engine engine = voice;
                     if (engine != null) engine.speak("Here's your picture.");
@@ -7438,8 +7581,10 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                     + "the phone, say you can't do that by voice yet. Never say that you did something, and "
                     + "never call yourself a text assistant or a language model. If you are not sure of a date, "
                     + "a number, a name or anything that changes, say you do not know or offer to look it up; "
-                    + "never guess. The phone's clock says it is "
-                    + HaleyDeviceFacts.now() + "; use exactly that for the time or date." + persona(app);
+                    + "never guess." + persona(app)
+                    // The clock last: everything before it is the same from one request to the next,
+                    // so the engine keeps it read and starts the answer sooner.
+                    + " The phone's clock says it is " + HaleyDeviceFacts.now() + "; use exactly that for the time or date.";
             turns.add(new String[]{"system", baseSystem});
             turns.addAll(history);
             turns.add(new String[]{"user", ChatModel.escape(said)});
@@ -7458,6 +7603,15 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                 startAssistantActivity(new Intent(getContext(), HaleyAnswerActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
             } catch (RuntimeException refused) { HaleyAnswerActivity.release(); }
+            // Never a silent wait: when nothing is said within three seconds (a cold model takes
+            // much longer, the phone locked too), one short line says she heard and is on it.
+            main.postDelayed(() -> {
+                if (session != generation || answering != job || telling || job.wasStopped()) return;
+                HaleyVisibleVoice.Engine engine = voice;
+                if (engine == null) return;
+                readySpeech = engine.speak(READY_LINES[readyLine++ % READY_LINES.length]);
+                panelLog("ready line said");
+            }, READY_LINE_MS);
             worker.execute(() -> {
                 String text;
                 boolean usedRecall = false;
@@ -7484,12 +7638,25 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
                     turns.set(0, new String[]{"system", baseSystem + recalled});
                     final ChatModel.Format format = ChatModel.format(app, ChatModel.Role.CHAT);
                     panelLog("answer start front=" + LocalChat.onScreen() + " screen=" + HaleyAnswerActivity.shown());
+                    // No words at all after a long while: she gives up plainly instead of a silent wait
+                    // that ended in nothing after three minutes (Dec 31 12:08 PM). Counted from here,
+                    // after her screen and the memory read; only an answer told as it is written (a
+                    // short answer is said whole at its end); a read back after a rest (20 s at most)
+                    // and a model that has to load first get their time on top.
+                    final long noWordsMs = (LocalChat.chatResident ? NO_WORDS_MS : NO_WORDS_LOADING_MS) + 20_000;
+                    if (!HaleyLongAnswer.shortOnes(app)) main.postDelayed(() -> {
+                        if (session != generation || answering != job || telling || job.wasStopped()) return;
+                        panelLog("no words in time: stopped");
+                        job.replaced = true;
+                        job.stop();
+                        say(job, session, said, NO_WORDS);
+                    }, noWordsMs);
                     String got = null;
                     // Another answer may still hold the model (a follow-up being joined, the
                     // screen's own chat): wait for it instead of giving up at once.
                     final String activePermit = usedRecall ? usedPermit : null;
                     for (int tries = 0; got == null && tries < 40; tries++) {
-                        if (!dialogueCurrent.getAsBoolean() || !recallAllowed(app, activePermit)) break;
+                        if (!dialogueCurrent.getAsBoolean() || !recallAllowed(app, activePermit) || job.wasStopped()) break;
                         try {
                             // Recheck again on the UI thread: queued speech cannot outlive consent.
                             got = HaleyLongAnswer.shortOnes(app) ? job.answerTurns(app, format, turns, fallbackTurns)
@@ -7646,6 +7813,13 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
         private final StringBuilder told = new StringBuilder();
 
         /** The next sentences of an answer that is still being written: shown, and said after the ones before. */
+        private static final String[] READY_LINES = {"One moment.", "On it.", "Working on it."};
+        private static final long READY_LINE_MS = 3000;
+        private static final long NO_WORDS_MS = 45_000, NO_WORDS_LOADING_MS = 120_000;
+        private static final String NO_WORDS = "That is taking me too long, so I stopped. Ask me again in a moment.";
+        private int readyLine;
+        private String readySpeech; // the ready line's utterance, while it plays
+
         private void tell(LocalChat job, long session, String said, String words) {
             if (session != generation || answering != job || job.wasStopped()) return;
             HaleyVisibleVoice.Engine engine = voice;
@@ -7700,6 +7874,7 @@ public final class HaleyAssistantSessionService extends VoiceInteractionSessionS
         private void say(LocalChat job, long session, String said, String out) {
                 {
                     if (answering == job) answering = null;
+                    if (job.superseded) { panelLog("older answer dropped: a newer request came"); return; }
                     if (session != generation) {
                         if (job.carryOn && carriedAnswer == job && !job.wasStopped() && unlocked() && out != null && !out.isBlank()) {
                             carriedAnswer = null;

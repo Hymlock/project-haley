@@ -87,7 +87,7 @@ public final class HaleyVoiceSettings {
                 if (call.argument("mode") instanceof String m)
                     try { f.mode(HaleyFollowUp.Mode.valueOf(m)); } catch (IllegalArgumentException unknown) { }
                 if (call.argument("seconds") instanceof Number n) f.seconds(n.intValue());
-                for (String when : new String[] {"unlocked", "quiet", "working"})
+                for (String when : new String[] {"unlocked", "quiet", "working", "askFirst"})
                     if (call.argument(when) instanceof Boolean on) f.when(when, on);
                 if (Boolean.TRUE.equals(call.argument("forget"))) f.forget();
                 result.success(f.state());

@@ -146,7 +146,109 @@ public final class HaleyPermissionSetup {
         out.put("assistant", assistant != null && assistant.startsWith(pkg + "/"));
         out.put("doNotDisturb", notes != null && notes.isNotificationPolicyAccessGranted());
         out.put("lockedWake", HaleyBackgroundWakeService.lockedWake(context));
+        if (zte()) out.put("autoStart", autoStart(context));
         return out;
+    }
+
+    // ---- ZTE / Nubia / RedMagic: the phone's own Auto-start switches ----------------------
+    // Owner's RedMagic, Dec 30: with "Auto-start" and "Secondary launch" on Automatic, the
+    // phone's AutoLaunch policy refused every restart after Android closed Haley ("SelfStart
+    // BlockResult = true ... not allowed by policy"), so wake, screen control and the assistant
+    // stayed dead. Set to Allowed they all came back within 15 seconds. The page is
+    // Settings > Battery > Haley > App optimization; it cannot be opened directly.
+
+    static boolean zte() {
+        String m = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        return m.contains("zte") || m.contains("nubia");
+    }
+
+    private static android.content.SharedPreferences autoPrefs(Context c) {
+        return c.getApplicationContext().getSharedPreferences("haley_autostart", Context.MODE_PRIVATE);
+    }
+
+    /**
+     * Whether the phone lets Haley start again by herself. Read from the phone's own policy
+     * through her shell when it is connected ("selfStartMode=3, relatedStartMode=3" is Allowed);
+     * without her shell, the owner's word after they visited the page, and "checked" says which.
+     */
+    static boolean autoStart(Context c) {
+        final Context app = c.getApplicationContext();
+        if (HaleyAdbShell.paired(app)) {
+            new Thread(() -> readAutoStart(app), "haley-autostart-read").start();
+        }
+        return autoPrefs(app).getBoolean("allowed", false);
+    }
+
+    /** The phone's policy, read only (dumpsys AutoLaunch -p). Null when it could not be read. */
+    static Boolean readAutoStart(Context app) {
+        String said = HaleyAdbShell.run(app, "dumpsys AutoLaunch -p " + app.getPackageName() + " 2>&1", 4000);
+        if (said == null) return null;
+        java.util.regex.Matcher self = java.util.regex.Pattern.compile("selfStartMode=(\\d+)").matcher(said);
+        java.util.regex.Matcher related = java.util.regex.Pattern.compile("relatedStartMode=(\\d+)").matcher(said);
+        if (!self.find() || !related.find()) return null;
+        boolean allowed = "3".equals(self.group(1)) && "3".equals(related.group(1));
+        autoPrefs(app).edit().putBoolean("allowed", allowed).putBoolean("checked", true).apply();
+        HaleyDiagnostics.init(app);
+        HaleyDiagnostics.line("phone auto-start self=" + self.group(1) + " related=" + related.group(1));
+        return allowed;
+    }
+
+    /**
+     * Haley says when the phone kept her from coming back: Android closed her, and she started
+     * again only minutes later (a permitted restart takes seconds). On ZTE phones the notice
+     * opens Battery, where Auto-start is; never when the switch is known to be Allowed.
+     */
+    public static void tellIfBlocked(Context c) {
+        if (Build.VERSION.SDK_INT < 30 || !zte()) return;
+        final Context app = c.getApplicationContext();
+        try {
+            android.app.ActivityManager am = app.getSystemService(android.app.ActivityManager.class);
+            if (am == null) return;
+            android.app.ApplicationExitInfo last = null; // her main process only, not the model's
+            for (android.app.ApplicationExitInfo e : am.getHistoricalProcessExitReasons(app.getPackageName(), 0, 8)) {
+                if (app.getPackageName().equals(e.getProcessName())) { last = e; break; }
+            }
+            if (last == null) return;
+            int why = last.getReason();
+            boolean closedByPhone = why == android.app.ApplicationExitInfo.REASON_LOW_MEMORY
+                    || why == android.app.ApplicationExitInfo.REASON_OTHER
+                    || why == android.app.ApplicationExitInfo.REASON_SIGNALED;
+            // From her last close to this process's start, not to now: the assistant can be
+            // ready again later without her having been away.
+            long started = System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime());
+            long away = started - last.getTimestamp();
+            android.content.SharedPreferences p = autoPrefs(app);
+            if (!closedByPhone || away < 3 * 60_000L || p.getLong("toldFor", 0) == last.getTimestamp()) return;
+            if (p.getBoolean("allowed", false) && p.getBoolean("checked", false)) return;
+            p.edit().putLong("toldFor", last.getTimestamp()).apply();
+            HaleyDiagnostics.init(app);
+            HaleyDiagnostics.line("closed by the phone and not started again for " + away / 60_000L + " min");
+            NotificationManager nm = app.getSystemService(NotificationManager.class);
+            if (nm == null) return;
+            final String channel = "haley_autostart";
+            if (nm.getNotificationChannel(channel) == null)
+                nm.createNotificationChannel(new android.app.NotificationChannel(channel, "Haley could not start again", NotificationManager.IMPORTANCE_DEFAULT));
+            Intent battery = new Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.app.PendingIntent open = android.app.PendingIntent.getActivity(app, 7414, battery,
+                    android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+            String text = "The phone closed Haley and did not let her start again, so the wake phrase and screen control were off. "
+                    + "In Battery, tap Haley, then App optimization, and set Auto-start, Secondary launch and Background running to Allowed.";
+            nm.notify(7414, new android.app.Notification.Builder(app, channel)
+                    .setSmallIcon(com.privateagent.private_agent.R.drawable.ic_haley)
+                    .setContentTitle("Haley was kept from coming back")
+                    .setContentText(text)
+                    .setStyle(new android.app.Notification.BigTextStyle().bigText(text))
+                    .setContentIntent(open).setAutoCancel(true)
+                    .build());
+        } catch (RuntimeException unreadable) { /* nothing to say */ }
+    }
+
+    /** The owner came back from the page: their word stands until her shell can read it. */
+    static void ownerSetAutoStart(Context c) {
+        // With her shell paired she reads the real switch on the next look; only without it does
+        // the owner's visit count, and the closed-and-blocked notice still watches (review Dec 30).
+        if (HaleyAdbShell.paired(c)) return;
+        autoPrefs(c).edit().putBoolean("allowed", true).putBoolean("checked", false).apply();
     }
 
     // Read only the named capabilities; don't fetch pairing state or any owner data.
@@ -237,6 +339,13 @@ public final class HaleyPermissionSetup {
         Uri me = Uri.fromParts("package", activity.getPackageName(), null);
         Intent appInfo = appInfoIntent(activity);
         Intent[] tries;
+        if ("autoStart".equals(step)) {
+            // No direct link: the page is guarded by a ZTE permission. Battery opens; the owner
+            // taps Haley, then App optimization, and sets the three switches to Allowed.
+            if (!start(activity, new Intent(Intent.ACTION_POWER_USAGE_SUMMARY))) start(activity, appInfo);
+            ownerSetAutoStart(activity);
+            return "list";
+        }
         if ("lockedWake".equals(step)) {
             // Haley's own switch, turned on by the owner's tap on this step.
             HaleyBackgroundWakeService.setLockedWake(activity, true);

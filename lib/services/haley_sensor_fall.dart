@@ -43,13 +43,33 @@ abstract final class HaleySensorFall {
     } on Exception { return ''; }
   }
 
+  /// The owner's answer to "Are you all right?": true when they are fine (the text is called
+  /// off), false when they want help, null when it is not an answer. Read loosely, as people
+  /// answer (review Dec 30, #3: "yeah", "I'm good", "false alarm" were not answers and
+  /// the text went out). The whole of what was said must be the answer.
   static bool? response(String words) {
-    final t = words.toLowerCase().trim().replaceAll('\u2019', "'")
-        .replaceAll(RegExp(r'[.!?,]+$'), '').replaceAll(RegExp(r'\s+'), ' ');
-    if (RegExp(r"^(?:yes|(?:yes,? )?(?:(?:i'm|im|i am) )?(?:ok|okay|fine|all right|alright|safe))$").hasMatch(t)) return true;
-    if (RegExp(r"^(?:no|help(?: me)?|(?:(?:i'm|im|i am) )?not (?:ok|okay|fine|safe))$").hasMatch(t)) return false;
+    final t = words.toLowerCase().replaceAll(RegExp(r"[’']"), '')
+        .replaceAll(RegExp(r'[^a-z ]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim()
+        .replaceFirst(RegExp(r'^(?:(?:um|uh|oh|hey|haley|well) )+'), '')
+        .replaceFirst(RegExp(r'(?: (?:haley|thanks|thank you|please|really|now))+$'), '');
+    if (t.isEmpty) return null;
+    if (_help.hasMatch(t)) return false;
+    if (_fine.hasMatch(t)) return true;
     return null;
   }
+
+  static const _me = r'(?:(?:im|i am) )?';
+  static final _help = RegExp('^(?:no|nope|help|help me|please help(?: me)?|get (?:me )?help|i need help|call (?:for )?help'
+      '|send (?:it|the text|help)|${_me}hurt|i fell|i fell down|i cant get up|i can not get up|i hurt myself'
+      '|${_me}not (?:ok|okay|fine|good|alright|all right|safe))\$');
+  static final _fine = RegExp('^(?:(?:no|nope|nah|yes|yeah|yep|oh) )*(?:yes|yeah|yep|yup|ya|sure|of course|absolutely'
+      '|$_me(?:totally |perfectly |just |doing )?(?:ok|okay|fine|good|alright|all right|safe|not hurt|unhurt|all good)'
+      '|all good|it was a false alarm|false alarm|nothing happened|i (?:didnt|did not) fall|no fall'
+      '|i (?:just )?dropped (?:it|my phone|the phone)|(?:just )?dropped it'
+      // "Cancel", "stop", "never mind" end any talk, so they are read where the talk is ended: the wake
+      // panel calls the check off when one is waiting (HaleyAssistantSessionService, fallPending).
+      '|cancel the text|dont send(?: it| anything| the text)?|do not send(?: it| anything| the text)?|dont text(?: anyone)?)'
+      '(?: (?:im|i am) (?:ok|okay|fine|good|alright|all right|safe))?\$');
 
   static Future<String?> handle(String words) async {
     final safe = response(words);

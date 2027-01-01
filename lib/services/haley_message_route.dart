@@ -740,7 +740,8 @@ final class HaleyMessageRoute {
   }
 
   static const _verbs = {'send', 'and send', 'perfect', 'great', 'good', 'looks good', 'looks right', 'looks great', 'sounds right', 'thats perfect'};
-  static bool _isNo(String plain) => HaleyReply.isNo(plain, verbs: _verbs) || RegExp(r'^(?:scrap|delete) (?:it|that)$').hasMatch(plain);
+  static bool _isNo(String plain, {bool holdOff = true}) =>
+      HaleyReply.isNo(plain, verbs: _verbs, holdOff: holdOff) || RegExp(r'^(?:scrap|delete) (?:it|that)$').hasMatch(plain);
   static bool _isYes(String plain) => HaleyReply.isYes(plain, verbs: _verbs);
   static final _changeWords = RegExp(
       r"^(?:(?:no|nope|wait|actually) )?(?:change|edit|redo|fix|rewrite)(?: (?:it|that|this|the (?:message|text|words)|what it says))?(?: please)?$|^(?:no )?(?:that'?s (?:wrong|not right|not what i said)|try again|start over|let me (?:say it again|try again|redo it))$");
@@ -779,7 +780,8 @@ final class HaleyMessageRoute {
     if (p.landed && _notThere.hasMatch(plain)) return _astray(p.chat!.package, p.chat!.app);
     if (p.landed && _isNo(plain)) return (spoken: 'Okay.', launch: null);
     if (p.strayed && _isNo(plain)) return (spoken: 'Okay, I left it there.', launch: null);
-    if (_isNo(plain)) {
+    // While she waits for the words of a message, "not today" or "hold on" may be those words.
+    if (_isNo(plain, holdOff: p.step != _Step.body)) {
       _drop(p);
       return (spoken: "Okay, I didn't send anything.", launch: null);
     }

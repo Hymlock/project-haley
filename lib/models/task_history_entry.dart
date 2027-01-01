@@ -10,6 +10,15 @@ extension TaskStatusSummary on TaskStatus {
     TaskStatus.failed => 'Task failed after $steps step(s).',
     TaskStatus.waitingForOwner => 'Waiting for your input. Task not complete.',
   };
+
+  /// The status in words, for notifications, the history and Telegram; never the code name
+  /// ("waitingForOwner", review Dec 30, #34).
+  String get label => switch (this) {
+    TaskStatus.success => 'Done',
+    TaskStatus.cancelled => 'Cancelled',
+    TaskStatus.failed => 'Did not finish',
+    TaskStatus.waitingForOwner => 'Waiting for you',
+  };
 }
 
 /// A persisted record of one executed task (shown in the history screen).

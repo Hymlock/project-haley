@@ -31,7 +31,21 @@ public final class EmbeddedHaleyChat implements AutoCloseable, ComponentCallback
 
     public EmbeddedHaleyChat(Context context) { app = context.getApplicationContext(); }
 
+    private static final java.util.Set<EmbeddedHaleyChat> LIVE =
+        java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    /** The owner's stop, or a newer request: the model call still running for an older turn ends
+     *  now, wherever it is (RedMagic, Dec 31: "stop" while the words were still being sorted left
+     *  that call running five minutes at her own limit, the card already gone). */
+    static void stopAll() {
+        for (EmbeddedHaleyChat chat : LIVE) {
+            LocalChat job = chat.active;
+            if (job != null) job.stop();
+        }
+    }
+
     public void register(BinaryMessenger messenger) {
+        LIVE.add(this);
         if (channel != null) channel.setMethodCallHandler(null);
         if (!listeningForMemoryPressure) {
             app.registerComponentCallbacks(this);
@@ -168,7 +182,10 @@ public final class EmbeddedHaleyChat implements AutoCloseable, ComponentCallback
                 fallbackTurns = plan == null ? fallbackTurns(call.arguments, turns) : null;
                 prompt = plan == null ? ChatModel.render(format, turns) : plan.full();
             } catch (IllegalArgumentException e) {
-                result.error("INVALID_CHAT", e.getMessage(), null);
+                // The reason is for the log; the owner hears plain words (Dec 30: the raw check
+                // text reached the owner as her answer).
+                HaleyDiagnostics.line("chat refused (" + e.getMessage() + ")");
+                result.error("INVALID_CHAT", "I could not put that question together for the offline model. Ask it again in fewer words.", null);
                 return;
             }
             final LocalChat job = new LocalChat();
@@ -276,23 +293,52 @@ public final class EmbeddedHaleyChat implements AutoCloseable, ComponentCallback
         return ChatModel.render(format, makeTurns(argument));
     }
 
-    private static List<String[]> makeTurns(Object argument) {
-        if (!(argument instanceof List<?> messages) || messages.isEmpty() || messages.size() > 9)
+    /** Most turns and characters one prompt takes; older turns are dropped first. */
+    static final int MOST_TURNS = 9, MOST_CHARS = 7000;
+
+    /**
+     * The conversation as turns, trimmed to what one prompt takes: the system turn and the
+     * question are always kept, and the oldest turns in between go first (Dec 30: a long chat sent
+     * 24 earlier turns and the owner was shown "Provide up to nine bounded chat messages."). Only
+     * a malformed call, which no path of hers makes, is refused.
+     */
+    static List<String[]> makeTurns(Object argument) {
+        if (!(argument instanceof List<?> messages) || messages.isEmpty())
             throw new IllegalArgumentException("Provide up to nine bounded chat messages.");
-        List<String[]> turns = new java.util.ArrayList<>();
-        int total = 0;
-        String last = "";
+        List<String[]> all = new java.util.ArrayList<>();
         for (int i = 0; i < messages.size(); i++) {
             if (!(messages.get(i) instanceof Map<?, ?> item) ||
                 !(item.get("role") instanceof String role) ||
                 !(item.get("content") instanceof String text) || text.trim().isEmpty() ||
-                !(role.equals("user") || role.equals("assistant") || (i == 0 && role.equals("system"))) ||
-                (total += text.length()) > 7000)
+                !(role.equals("user") || role.equals("assistant") || (i == 0 && role.equals("system"))))
                 throw new IllegalArgumentException("Invalid, oversized, or unsupported chat message.");
-            turns.add(new String[] {role, ChatModel.escape(text)});
-            last = role;
+            all.add(new String[] {role, text});
         }
-        if (!last.equals("user")) throw new IllegalArgumentException("A user question must end the conversation.");
+        if (!all.get(all.size() - 1)[0].equals("user")) throw new IllegalArgumentException("A user question must end the conversation.");
+        String[] system = all.get(0)[0].equals("system") ? all.remove(0) : null;
+        String[] question = all.remove(all.size() - 1);
+        int room = MOST_CHARS - question[1].length() - (system == null ? 0 : system[1].length());
+        if (room < 0) {
+            // The question and her instructions alone are too long: shorten the instructions,
+            // never the owner's words.
+            if (system == null || question[1].length() > MOST_CHARS - 200)
+                throw new IllegalArgumentException("Invalid, oversized, or unsupported chat message.");
+            system = new String[] {"system", system[1].substring(0, MOST_CHARS - question[1].length())};
+            room = 0;
+        }
+        int slots = MOST_TURNS - 1 - (system == null ? 0 : 1);
+        java.util.LinkedList<String[]> kept = new java.util.LinkedList<>();
+        for (int i = all.size() - 1; i >= 0 && kept.size() < slots; i--) {
+            if (all.get(i)[1].length() > room) break;
+            room -= all.get(i)[1].length();
+            kept.addFirst(all.get(i));
+        }
+        // A kept history must not start with her reply to a question that was dropped.
+        while (!kept.isEmpty() && kept.getFirst()[0].equals("assistant")) kept.removeFirst();
+        List<String[]> turns = new java.util.ArrayList<>();
+        if (system != null) turns.add(new String[] {"system", ChatModel.escape(system[1])});
+        for (String[] t : kept) turns.add(new String[] {t[0], ChatModel.escape(t[1])});
+        turns.add(new String[] {"user", ChatModel.escape(question[1])});
         return turns;
     }
 

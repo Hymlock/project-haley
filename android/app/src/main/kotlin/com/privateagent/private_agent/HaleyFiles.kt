@@ -226,11 +226,15 @@ internal object HaleyFiles {
                             // folder Haley makes is there already. Every other failure stays "files".
                             val code = when {
                                 e is CancellationException -> "cancelled"
-                                e is java.nio.file.NoSuchFileException && call.method == "list" -> "missing"
+                                e is java.nio.file.NoSuchFileException -> "missing"
+                                e is IllegalArgumentException && e.message?.startsWith("Missing") == true -> "missing"
                                 e is java.nio.file.FileAlreadyExistsException && call.method == "mkdir" -> "exists"
                                 else -> "files"
                             }
-                            main.post { result.error(code, e.message ?: e.javaClass.simpleName, null) }
+                            // The owner reads this sentence; the system's own text (paths, ENOSPC) goes to
+                            // the diagnostics log only (review Dec 30, #21).
+                            runCatching { com.local.haley.agent.HaleyDiagnosticsBridge.line(context, "files ${call.method} failed: ${e.javaClass.simpleName} ${e.message}") }
+                            main.post { result.error(code, plainFailure(e), null) }
                         } finally { jobs.remove(id, monitor) }
                     }
                 }
@@ -384,5 +388,24 @@ internal object HaleyFiles {
             }
             else -> error("Unknown Files action")
         }
+    }
+}
+
+/** What a file action's failure means, in words for the owner; never a path or a system code. */
+internal fun plainFailure(e: Throwable): String {
+    val raw = "${e.javaClass.simpleName} ${e.message ?: ""}"
+    return when {
+        e is java.util.concurrent.CancellationException -> "That file action was stopped."
+        e is java.nio.file.FileAlreadyExistsException -> "Something with that name is already there, so I changed nothing."
+        e is java.nio.file.NoSuchFileException || e is java.io.FileNotFoundException && raw.contains("ENOENT") ||
+            e is IllegalArgumentException && e.message?.startsWith("Missing") == true -> "That file or folder is not there."
+        raw.contains("ENOSPC") || raw.contains("No space left", ignoreCase = true) -> "The phone is out of storage space."
+        e is java.nio.file.AccessDeniedException || e is SecurityException || raw.contains("EACCES") || raw.contains("EPERM") ->
+            "Android did not let me change that file."
+        e is java.nio.file.DirectoryNotEmptyException -> "That folder is not empty."
+        // Haley's own checks ("Unlock the phone to use Files.") are already written for the owner.
+        (e is IllegalStateException || e is IllegalArgumentException) && e.message?.let {
+            it.endsWith(".") && !it.contains('/') && !it.startsWith("Required value") } == true -> e.message!!
+        else -> "That file action did not work."
     }
 }

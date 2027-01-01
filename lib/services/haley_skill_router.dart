@@ -100,19 +100,19 @@ class HaleySkillRouter {
   /// No such model in this build, or not ready within [wait]: the words alone, as before. The first
   /// time it reads the whole book, so that one may be late; what it read is kept for the next.
   /// [near]: one is clearly near, so the words are probably not plain talk.
-  static Future<({List<HaleySkill> of, bool near})> candidates(String said, {Iterable<String> onScreen = const [], SemanticBatch? rank, Duration wait = const Duration(milliseconds: 600), int near = 8}) async {
+  static Future<({List<HaleySkill> of, bool near, bool scored})> candidates(String said, {Iterable<String> onScreen = const [], SemanticBatch? rank, Duration wait = const Duration(milliseconds: 600), int near = 8}) async {
     final byWords = shortlist(said, onScreen: onScreen);
     try {
       final scores = await (rank ?? rankForTest ?? DeviceSemanticScorer.batch)(said, _keys, _lines).timeout(wait);
-      if (scores.length != _book.length) return (of: byWords, near: false);
+      if (scores.length != _book.length) return (of: byWords, near: false, scored: false);
       final order = [for (var i = 0; i < _book.length; i++) i]..sort((a, b) => scores[b].compareTo(scores[a]));
       // Plain talk shares no word with any skill and is near none: it goes on to talk at once, and
       // waits for no router. (PC: talk of that kind scored up to 0.35, a request of that kind 0.44.)
       final isNear = scores[order.first] >= talkBelow;
-      if (byWords.isEmpty && !isNear) return (of: byWords, near: false);
-      return (of: {...byWords, for (final i in order.take(near)) _book[i]}.toList(), near: isNear);
+      if (byWords.isEmpty && !isNear) return (of: byWords, near: false, scored: true);
+      return (of: {...byWords, for (final i in order.take(near)) _book[i]}.toList(), near: isNear, scored: true);
     } on Object {
-      return (of: byWords, near: false);
+      return (of: byWords, near: false, scored: false);
     }
   }
 
